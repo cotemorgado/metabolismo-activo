@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metabolismo Activo · Seguimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#17324D; --teal:#2C7A7B; --teal-dark:#1F5C5D; --light:#EAF5F4;
+    --paper:#F7FAF9; --ink:#22384C; --line:#D7E6E3; --amber:#E8A33D;
+    --red:#C0463C; --green:#3E8E5A; --cream:#FBF4E4; --rose:#FBECEA;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Sora',system-ui,sans-serif; background:var(--paper); color:var(--ink); line-height:1.45;}
+  .wrap{max-width:880px; margin:0 auto; padding:0 16px 60px;}
+
+  header.app{background:var(--navy); color:#fff; padding:26px 16px 20px; border-bottom:5px solid var(--teal);}
+  header.app .wrap{padding-bottom:0;}
+  h1{font-family:'Fraunces',serif; font-weight:700; font-size:clamp(22px,4vw,30px); letter-spacing:.3px;}
+  .sub{color:#BFD9D6; font-size:13px; margin-top:4px;}
+  .hstats{display:flex; gap:22px; margin-top:16px; flex-wrap:wrap;}
+  .hstat b{font-family:'Fraunces',serif; font-size:22px; display:block;}
+  .hstat span{font-size:11px; color:#BFD9D6; text-transform:uppercase; letter-spacing:.6px;}
+
+  .weeks{display:flex; gap:6px; overflow-x:auto; padding:16px 0 6px; scrollbar-width:thin;}
+  .wk{min-width:52px; border:1.5px solid var(--line); background:#fff; border-radius:10px;
+      padding:7px 4px; text-align:center; cursor:pointer; flex:0 0 auto;}
+  .wk small{display:block; font-size:9px; color:#8AA0A0; text-transform:uppercase; letter-spacing:.4px;}
+  .wk b{font-family:'Fraunces',serif; font-size:17px; color:var(--navy);}
+  .wk.rec{background:var(--cream); border-color:#E9D9B4;}
+  .wk.sel{background:var(--teal); border-color:var(--teal);}
+  .wk.sel b, .wk.sel small{color:#fff;}
+  .wk .dots{display:flex; justify-content:center; gap:3px; margin-top:3px;}
+  .wk .dot{width:6px; height:6px; border-radius:50%; background:var(--line);}
+  .wk .dot.on{background:var(--green);}
+  .wk.sel .dot{background:rgba(255,255,255,.35);}
+  .wk.sel .dot.on{background:#fff;}
+
+  .blocklabel{font-size:12px; color:var(--teal-dark); font-weight:600; margin:6px 0 2px;}
+  .intensity{font-size:12px; color:#607580;}
+
+  .tabs{display:flex; gap:8px; margin:16px 0 14px;}
+  .tab{flex:1; padding:10px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+       font-family:'Sora'; font-weight:600; font-size:13px; color:var(--navy); cursor:pointer;}
+  .tab.sel{background:var(--navy); color:#fff; border-color:var(--navy);}
+  .tab .mini{display:block; font-weight:400; font-size:10px; color:#8AA0A0;}
+  .tab.sel .mini{color:#BFD9D6;}
+
+  .card{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
+  .card h3{font-family:'Fraunces',serif; font-size:16px; color:var(--navy); margin-bottom:10px;}
+  .hint{font-size:12px; color:#607580; margin-bottom:10px;}
+
+  .fecha-row{display:flex; align-items:center; gap:10px; margin-bottom:12px; padding-bottom:12px; border-bottom:1px dashed var(--line);}
+  .fecha-row label{font-size:12.5px; font-weight:600; color:var(--navy);}
+  .fecha-row input[type=date]{border:1.5px solid var(--line); border-radius:10px; padding:8px 10px;
+      font-family:'Sora'; font-size:13px; color:var(--ink); background:var(--paper);}
+
+  .ex{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px dashed var(--line);}
+  .ex:last-child{border-bottom:0;}
+  .ex input[type=checkbox]{width:22px; height:22px; accent-color:var(--teal); flex:0 0 auto; cursor:pointer;}
+  .ex .nm{flex:1 1 auto; min-width:0;}
+  .ex .nm b{font-size:13.5px; color:var(--navy); display:block;}
+  .ex .nm span{font-size:11.5px; color:#607580;}
+  .ex .carga{width:118px; flex:0 0 auto;}
+  .ex .carga input{width:100%; border:1.5px solid var(--line); border-radius:8px; padding:7px 8px;
+      font-family:'Sora'; font-size:12px; color:var(--ink); background:var(--paper);}
+  .ex.done .nm b{color:#7d9a97; text-decoration:line-through;}
+
+  .rpe{display:flex; gap:5px; flex-wrap:wrap;}
+  .rpe button{width:40px; height:40px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+      font-family:'Fraunces',serif; font-weight:700; font-size:15px; color:var(--navy); cursor:pointer;}
+  .rpe button.sel{background:var(--teal); color:#fff; border-color:var(--teal);}
+  .rpe button.alto.sel{background:var(--red); border-color:var(--red);}
+  .rpezone{font-size:12px; margin-top:8px; color:#607580;}
+  .rpezone b{color:var(--teal-dark);}
+
+  textarea{width:100%; border:1.5px solid var(--line); border-radius:10px; padding:10px;
+      font-family:'Sora'; font-size:13px; color:var(--ink); background:var(--paper); resize:vertical; min-height:56px;}
+
+  .dec{display:flex; gap:8px;}
+  .dec button{flex:1; padding:10px 6px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+      font-family:'Sora'; font-size:12px; font-weight:600; cursor:pointer; color:var(--ink);}
+  .dec .mantener.sel{background:var(--light); border-color:var(--teal); color:var(--teal-dark);}
+  .dec .progresar.sel{background:#EFF7F1; border-color:var(--green); color:var(--green);}
+  .dec .reducir.sel{background:var(--rose); border-color:var(--red); color:var(--red);}
+
+  .savebar{display:flex; gap:10px; align-items:center; margin-top:4px;}
+  .btn{background:var(--navy); color:#fff; border:0; border-radius:12px; padding:14px 22px;
+      font-family:'Sora'; font-weight:700; font-size:14px; cursor:pointer;}
+  .btn:disabled{opacity:.5; cursor:default;}
+  .btn.secondary{background:#fff; color:var(--navy); border:1.5px solid var(--line);}
+  .saved{font-size:12px; color:var(--green); font-weight:600;}
+
+  .cal{display:grid; grid-template-columns:70px repeat(12,1fr); gap:5px; align-items:center; font-size:11px;}
+  .cal .rowlab{color:#607580;}
+  .cal .cell{aspect-ratio:1; border:1.5px solid var(--line); border-radius:6px; background:#fff; cursor:pointer;}
+  .cal .cell.on{background:var(--green); border-color:var(--green);}
+  .cal .cell.cur{outline:2px solid var(--teal); outline-offset:1px;}
+  .cal .head{text-align:center; color:#8AA0A0;}
+
+  .foot{font-size:11px; color:#8AA0A0; margin-top:22px; text-align:center;}
+  @media (max-width:560px){ .ex .carga{width:96px;} .hstats{gap:14px;} }
+  button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2.5px solid var(--teal); outline-offset:2px;}
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="wrap">
+    <h1>Metabolismo Activo</h1>
+    <div class="sub">Seguimiento del programa de 12 semanas · fuerza, salud y continuidad</div>
+    <div class="hstats">
+      <div class="hstat"><b id="stSes">0 / 24</b><span>Sesiones principales</span></div>
+      <div class="hstat"><b id="stSem">0</b><span>Semanas con las 2 sesiones</span></div>
+      <div class="hstat"><b id="stRacha">0</b><span>Racha de semanas</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="weeks" id="weeks" role="tablist" aria-label="Semanas"></div>
+  <div class="blocklabel" id="blockLabel"></div>
+  <div class="intensity" id="intLabel"></div>
+
+  <div class="tabs" id="dayTabs"></div>
+
+  <div class="card" id="exCard">
+    <h3 id="exTitle">Ejercicios</h3>
+    <div class="hint" id="exHint"></div>
+    <div class="fecha-row">
+      <label for="fecha">Fecha de la sesión</label>
+      <input type="date" id="fecha">
+    </div>
+    <div id="exList"></div>
+  </div>
+
+  <div class="card">
+    <h3>Esfuerzo final de la sesión</h3>
+    <div class="hint">Al terminar deberías poder imaginar 2-3 repeticiones más con buena técnica.</div>
+    <div class="rpe" id="rpe"></div>
+    <div class="rpezone" id="rpeZone">Zona principal del programa: <b>6-7 / 10</b>.</div>
+  </div>
+
+  <div class="card">
+    <h3>Técnica, molestias y observaciones</h3>
+    <textarea id="nota" placeholder="Ej.: la sentadilla se sintió estable; leve molestia de muñeca en la plancha…"></textarea>
+    <h3 style="margin-top:14px">Decisión para la próxima sesión</h3>
+    <div class="dec" id="dec">
+      <button class="mantener" data-v="mantener">Mantener</button>
+      <button class="progresar" data-v="progresar">Progresar una variable</button>
+      <button class="reducir" data-v="reducir">Reducir</button>
+    </div>
+  </div>
+
+  <div class="savebar">
+    <button class="btn" id="saveBtn">Guardar sesión</button>
+    <button class="btn secondary" id="clearBtn">Limpiar sesión</button>
+    <span class="saved" id="savedMsg" hidden>Sesión guardada ✓</span>
+  </div>
+
+  <div class="savebar" style="margin-top:12px">
+    <button class="btn secondary" id="exportBtn">Descargar respaldo</button>
+    <button class="btn secondary" id="importBtn">Restaurar respaldo</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+    <span class="saved" id="backupMsg" hidden></span>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>Calendario de constancia</h3>
+    <div class="hint">Cada casilla es una sesión guardada. La constancia importa más que la perfección.</div>
+    <div class="cal" id="cal"></div>
+  </div>
+
+  <div class="foot">Tus registros se guardan en este navegador y dispositivo. Descarga un respaldo de vez en cuando<br>
+  para no perder el avance si cambias de equipo o limpias el navegador.<br>
+  Esta herramienta acompaña al manual y no reemplaza una evaluación médica o profesional.</div>
+</div>
+
+<script>
+// ---------- Programa (transcrito del manual) ----------
+const OPT = [
+  ["Marcha cómoda","1 min"],["Movilidad hombros y caderas","1 min"],["Sentadilla hacia silla","8"],
+  ["Bisagra sin peso","8"],["Apertura de banda","10"],["Puente de glúteos","10"],
+  ["Bird-Dog o Dead Bug inicial","4-5/lado"],["Respiración lenta","1 min"]
+];
+const PROG = {
+ 1:{int:"5-6/10",
+   sab:[["Sentadilla hacia silla","2 x 8 · peso corporal"],["Remo","2 x 8/lado · 1-3 kg"],["Peso Muerto Rumano","2 x 8 · sin peso o 1 kg"],["Press de hombros","2 x 8 · 1 kg"],["Puente de glúteos","2 x 10 · sin carga"],["Dead Bug inicial","2 x 5/lado · deslizamiento de talón"]],
+   dom:[["Caminata lateral","2 x 6 pasos/lado · banda liviana"],["Press de pecho","2 x 8 · 1 kg"],["Extensión de rodilla","2 x 8/lado · sin tobillera"],["Apertura de banda","2 x 10 · liviana"],["Clamshell","2 x 8/lado · sin banda"],["Bird-Dog inicial","2 x 5/lado · solo pierna"]]},
+ 2:{int:"5-6/10",
+   sab:[["Sentadilla hacia silla","2 x 8-9 · peso corporal"],["Remo","2 x 8-9/lado · 1-3 kg"],["Peso Muerto Rumano","2 x 8-9 · sin peso o 1 kg"],["Press de hombros","2 x 8-9 · 1 kg"],["Puente","2 x 10-11 · sin carga"],["Dead Bug","2 x 5-6/lado · inicial"]],
+   dom:[["Caminata lateral","2 x 6-7 pasos/lado · banda"],["Press de pecho","2 x 8-9 · 1 kg"],["Extensión de rodilla","2 x 8-9/lado · sin peso o 1 kg"],["Apertura de banda","2 x 10-11 · liviana"],["Clamshell","2 x 8-9/lado · sin banda"],["Bird-Dog","2 x 5-6/lado · inicial"]]},
+ 3:{int:"6/10",
+   sab:[["Goblet Squat o silla","2 x 10 · 0-3 kg"],["Remo","2 x 10/lado · 3 kg si es estable"],["Peso Muerto Rumano","2 x 10 · 1-3 kg"],["Press de hombros","2 x 9-10 · 1 kg"],["Puente con pausa","2 x 12 · banda opcional"],["Dead Bug","2 x 6/lado · controlado"]],
+   dom:[["Caminata lateral","2 x 8 pasos/lado · banda"],["Press de pecho","2 x 10 · 1-3 kg"],["Extensión de rodilla","2 x 10/lado · tobillera opcional"],["Apertura de banda","2 x 12 · liviana"],["Clamshell","2 x 10/lado · banda opcional"],["Bird-Dog","2 x 6/lado · cruzado si es estable"]]},
+ 4:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10 · 0-3 kg"],["Remo","3 x 10/lado · 1-3 kg"],["Peso Muerto Rumano","2 x 10-12 · carga estable"],["Press de hombros","2 x 10 · 1 kg"],["Puente con banda","2 x 12 · pausa 3 s"],["Dead Bug","2 x 6-7/lado · controlado"]],
+   dom:[["Caminata lateral","2 x 8-10 pasos/lado · banda"],["Press de pecho","3 x 10 · 1-3 kg"],["Extensión de rodilla","2 x 10-12/lado · 1 kg"],["Apertura de banda","3 x 12 · banda"],["Clamshell","2 x 10-12/lado · banda liviana"],["Bird-Dog","2 x 6-7/lado · pausa 2 s"]]},
+ 5:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10 · 3 kg"],["Remo","3 x 10/lado · 3 kg"],["Peso Muerto Rumano","3 x 10 · carga estable"],["Press de hombros","2 x 10 · 1 kg"],["Hip Thrust o puente","2 x 10-12 · sin peso/banda"],["Plancha inclinada","2 x 12-15 s · apoyo alto"]],
+   dom:[["Zancada estática asistida","2 x 6-8/lado · peso corporal"],["Press de pecho","3 x 10 · carga estable"],["Caminata lateral","2 x 8-10 pasos · banda"],["Apertura de banda","3 x 12 · banda"],["Elevación lateral","2 x 8-10 · 1 kg"],["Bird-Dog","2 x 6-8/lado · pausa"]]},
+ 6:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10-12 · pausa 1 s"],["Remo","3 x 10-12/lado · pausa 2 s"],["Peso Muerto Rumano","3 x 10-12 · descenso 3-4 s"],["Press de hombros","2 x 10-12 · 1 kg o unilateral"],["Hip Thrust / puente","2-3 x 10-12 · banda opcional"],["Plancha inclinada","2 x 15-20 s · respiración"]],
+   dom:[["Zancada asistida atrás","2 x 6-8/lado · silla"],["Press de pecho","3 x 10-12 · carga estable"],["Monster Walk inicial","2 x 6 pasos · banda sobre rodillas"],["Apertura de banda","3 x 12 · pausa"],["Curl de bíceps","2 x 10-12 · 1-3 kg"],["Dead Bug","2 x 6-8/lado · cruzado"]]},
+ 7:{int:"4-6/10 · recuperación",
+   sab:[["Sentadilla hacia silla","2 x 8-10 · carga cómoda"],["Remo","2 x 8-10/lado · 1-3 kg"],["Peso Muerto Rumano","2 x 8-10 · moderado"],["Press de hombros","2 x 8 · 1 kg"],["Puente","2 x 10 · sin carga / banda liviana"],["Dead Bug","2 x 5-6/lado · inicial o base"]],
+   dom:[["Caminata lateral","2 x 6 pasos · sin banda o liviana"],["Press de pecho","2 x 8-10 · 1 kg"],["Extensión de rodilla","2 x 8/lado · sin peso o 1 kg"],["Apertura de banda","2 x 10 · liviana"],["Clamshell","2 x 8/lado · sin banda"],["Bird-Dog","2 x 5/lado · variante fácil"]]},
+ 8:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10-12 · 3 kg"],["Remo","3 x 10-12/lado · 3 kg"],["Peso Muerto Rumano","3 x 10 · carga estable"],["Press de hombros unilateral","2 x 8-10/lado · 1 o 3 kg"],["Hip Thrust / puente","3 x 10-12 · una progresión"],["Plancha","2 x 15-25 s · variante apropiada"]],
+   dom:[["Zancada asistida","2 x 8/lado · silla"],["Press de pecho","3 x 10-12 · carga estable"],["Monster Walk","2 x 6-8 pasos · banda"],["Apertura de banda","3 x 12 · pausa"],["Extensión de rodilla","2 x 10-12/lado · 1 kg"],["Bird-Dog","2 x 7-8/lado · pausa"]]},
+ 9:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10-12 · pausa 2 s"],["Remo","3 x 10-12/lado · descenso 3 s"],["Peso Muerto Rumano","3 x 10-12 · reps o tempo"],["Press de hombros","2-3 x 8-10 · según control"],["Hip Thrust / puente","3 x 10-12 · pausa"],["Dead Bug","2 x 7-8/lado · lento"]],
+   dom:[["Caminata lateral","2 x 10 pasos · banda"],["Press de pecho","3 x 10-12 · carga estable"],["Clamshell","2 x 12/lado · banda"],["Apertura de banda","3 x 12 · banda"],["Curl de bíceps","2 x 10-12 · 1-3 kg"],["Plancha","2 x 15-25 s · inclinada/rodillas"]]},
+ 10:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10-12 · elegir progresión"],["Remo","3 x 10-12/lado · 3 kg"],["Peso Muerto Rumano","3 x 10-12 · carga estable"],["Press de hombros","2-3 x 8-10 · 1 kg o unilateral"],["Hip Thrust / puente","3 x 10-12 · banda/carga/pausa"],["Plancha","2 x 20-25 s · variante apropiada"]],
+   dom:[["Zancada asistida","2 x 8-10/lado · silla"],["Press de pecho","3 x 10-12 · carga estable"],["Caminata lateral","2 x 10 pasos · banda"],["Apertura de banda","3 x 12 · banda"],["Elevación lateral","2 x 10-12 · 1 kg"],["Dead Bug","2 x 8/lado · controlado"]]},
+ 11:{int:"6-7/10",
+   sab:[["Goblet Squat","3 x 10-12 · técnica"],["Remo","3 x 10-12/lado · control"],["Peso Muerto Rumano","3 x 10-12 · bisagra"],["Press de hombros","2-3 x 8-12 · sin compensar"],["Hip Thrust / puente","3 x 10-12 · pausa"],["Plancha","2 x 20-25 s · respirar"]],
+   dom:[["Zancada asistida","2 x 8-10/lado · estabilidad"],["Press de pecho","3 x 10-12 · ritmo uniforme"],["Monster Walk","2 x 6-8 pasos · seguridad"],["Apertura de banda","3 x 12 · cuello relajado"],["Curl de bíceps","2 x 10-12 · descenso lento"],["Bird-Dog","2 x 8/lado · pelvis estable"]]},
+ 12:{int:"5-6/10 · cierre",
+   sab:[["Goblet Squat / silla","2 x 10 · carga conocida"],["Remo","2 x 10/lado · carga conocida"],["Peso Muerto Rumano","2 x 10 · carga conocida"],["Press de hombros","2 x 8-10 · carga conocida"],["Puente / Hip Thrust","2 x 10 · variante segura"],["Plancha","2 x 15-25 s · técnica"]],
+   dom:[["Sentadilla hacia silla","10 reps · evaluar control"],["Bisagra sin peso","8 reps · evaluar patrón"],["Equilibrio con apoyo cerca","hasta 20 s/lado · sin cerrar ojos"],["Plancha técnica","tiempo cómodo · sin agotamiento"],["Movilidad de hombros","rango cómodo · sin dolor"],["Reflexión funcional","escaleras, carga, confianza"]]},
+};
+const BLOQUES = [[1,2,"Bloque 1 · Aprendizaje y técnica"],[3,4,"Bloque 2 · Consolidación y primeras progresiones"],
+ [5,6,"Bloque 3 · Desarrollo y variantes funcionales"],[7,7,"Bloque 4 · Recuperación y ajuste"],
+ [8,9,"Bloque 5 · Integración unilateral y desplazamientos"],[10,12,"Bloque 6 · Consolidación y evaluación final"]];
+const DAYS = [["sab","Sábado","Fuerza global"],["dom","Domingo","Complementario"],["opt","Opcional","Movilidad 8-10 min"]];
+
+// ---------- Estado ----------
+const KEY = "metabolismo-activo-v1";
+let data = { sessions: {} };          // sessions["w3-sab"] = {done:[], cargas:{}, rpe, nota, dec, saved, fecha}
+let week = 1, day = "sab";
+let dirty = false;
+
+function sKey(){ return "w"+week+"-"+day; }
+function cur(){
+  if(!data.sessions[sKey()]) data.sessions[sKey()] = {done:{},cargas:{},rpe:null,nota:"",dec:null,saved:false,fecha:null};
+  return data.sessions[sKey()];
+}
+function exList(){ return day==="opt" ? OPT : PROG[week][day]; }
+
+// ---------- Almacenamiento (navegador) ----------
+async function load(){
+  try{ const r = localStorage.getItem(KEY); if(r) data = JSON.parse(r); }
+  catch(e){ /* primera vez o datos ilegibles */ }
+  renderAll();
+}
+async function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch(e){ console.error("No se pudo guardar", e); return false; }
+}
+
+// ---------- Render ----------
+function renderWeeks(){
+  const el = document.getElementById("weeks"); el.innerHTML = "";
+  for(let w=1; w<=12; w++){
+    const b = document.createElement("button");
+    b.className = "wk"+(w===7?" rec":"")+(w===week?" sel":"");
+    b.setAttribute("role","tab");
+    const sab = data.sessions["w"+w+"-sab"], dom = data.sessions["w"+w+"-dom"];
+    b.innerHTML = "<small>"+(w===7?"recup.":"semana")+"</small><b>"+w+"</b>"+
+      "<span class='dots'><span class='dot"+(sab&&sab.saved?" on":"")+"'></span><span class='dot"+(dom&&dom.saved?" on":"")+"'></span></span>";
+    b.onclick = ()=>{ week=w; if(day!=="opt" && !PROG[w]) day="sab"; renderAll(); };
+    el.appendChild(b);
+  }
+  const bl = BLOQUES.find(([a,z])=>week>=a&&week<=z);
+  document.getElementById("blockLabel").textContent = bl[2];
+  document.getElementById("intLabel").textContent = "Intensidad objetivo de la semana: "+PROG[week].int+
+    "  ·  Termina cada serie con 2-3 repeticiones posibles.";
+}
+function renderTabs(){
+  const el = document.getElementById("dayTabs"); el.innerHTML = "";
+  DAYS.forEach(([id,label,mini])=>{
+    const b = document.createElement("button");
+    b.className = "tab"+(day===id?" sel":"");
+    b.innerHTML = label+"<span class='mini'>"+mini+"</span>";
+    b.onclick = ()=>{ day=id; renderAll(); };
+    el.appendChild(b);
+  });
+}
+function renderSession(){
+  const s = cur(), list = exList();
+  document.getElementById("exTitle").textContent =
+    day==="opt" ? "Sesión opcional de mitad de semana" : (day==="sab"?"Sábado · Fuerza global":"Domingo · Trabajo complementario");
+  document.getElementById("exHint").textContent =
+    day==="opt" ? "No compensa entrenamientos perdidos. Esfuerzo máximo 4/10."
+                : "Comienza siempre con el calentamiento universal de 4-5 minutos. Marca cada ejercicio al completarlo y anota la carga o variante que usaste.";
+  const el = document.getElementById("exList"); el.innerHTML = "";
+  list.forEach((ex,i)=>{
+    const row = document.createElement("div");
+    row.className = "ex"+(s.done[i]?" done":"");
+    const cb = document.createElement("input"); cb.type="checkbox"; cb.checked=!!s.done[i];
+    cb.setAttribute("aria-label","Completado: "+ex[0]);
+    cb.onchange = ()=>{ s.done[i]=cb.checked; dirty=true; row.classList.toggle("done",cb.checked); };
+    const nm = document.createElement("div"); nm.className="nm";
+    nm.innerHTML = "<b>"+ex[0]+"</b><span>"+ex[1]+"</span>";
+    row.appendChild(cb); row.appendChild(nm);
+    if(day!=="opt"){
+      const cg = document.createElement("div"); cg.className="carga";
+      const inp = document.createElement("input");
+      inp.placeholder="Carga usada"; inp.value = s.cargas[i]||"";
+      inp.setAttribute("aria-label","Carga o variante usada en "+ex[0]);
+      inp.oninput = ()=>{ s.cargas[i]=inp.value; dirty=true; };
+      cg.appendChild(inp); row.appendChild(cg);
+    }
+    el.appendChild(row);
+  });
+  // fecha
+  const fecha=document.getElementById("fecha");
+  fecha.value = s.fecha || "";
+  fecha.onchange = ()=>{ s.fecha = fecha.value || null; dirty=true; };
+  // RPE
+  const rp = document.getElementById("rpe"); rp.innerHTML="";
+  for(let n=1;n<=10;n++){
+    const b=document.createElement("button"); b.textContent=n;
+    b.className=(n>=8?"alto":"")+(s.rpe===n?" sel":"");
+    b.onclick=()=>{ s.rpe=n; dirty=true; renderSession(); };
+    rp.appendChild(b);
+  }
+  const z=document.getElementById("rpeZone");
+  z.innerHTML = s.rpe==null ? "Zona principal del programa: <b>6-7 / 10</b>."
+    : s.rpe<=4 ? "Liviano: bien para técnica o recuperación."
+    : s.rpe<=5 ? "Moderado: adecuado para semanas iniciales."
+    : s.rpe<=7 ? "<b>Dentro de la zona principal (6-7/10).</b> Buen trabajo."
+    : s.rpe===8 ? "Muy exigente: reduce si la técnica cambió."
+    : "<b style='color:var(--red)'>Fuera del programa (9-10/10):</b> la próxima sesión, reduce una variable.";
+  // nota + decisión
+  const nota=document.getElementById("nota"); nota.value=s.nota||"";
+  nota.oninput=()=>{ s.nota=nota.value; dirty=true; };
+  document.querySelectorAll("#dec button").forEach(b=>{
+    b.classList.toggle("sel", s.dec===b.dataset.v);
+    b.onclick=()=>{ s.dec=b.dataset.v; dirty=true; renderSession(); };
+  });
+  document.getElementById("savedMsg").hidden = true;
+}
+function renderStats(){
+  let ses=0, semFull=0, racha=0, rachaOn=true;
+  for(let w=1;w<=12;w++){
+    const a=data.sessions["w"+w+"-sab"], b=data.sessions["w"+w+"-dom"];
+    if(a&&a.saved) ses++; if(b&&b.saved) ses++;
+    const full = a&&a.saved&&b&&b.saved;
+    if(full) semFull++;
+    if(rachaOn){ if(full) racha++; else if((a&&a.saved)||(b&&b.saved)||w===1){ if(!full && ((a&&a.saved)||(b&&b.saved))) rachaOn=false; } }
+  }
+  // racha: semanas completas consecutivas desde la semana 1
+  racha=0; for(let w=1;w<=12;w++){ const a=data.sessions["w"+w+"-sab"],b=data.sessions["w"+w+"-dom"];
+    if(a&&a.saved&&b&&b.saved) racha++; else break; }
+  document.getElementById("stSes").textContent = ses+" / 24";
+  document.getElementById("stSem").textContent = semFull;
+  document.getElementById("stRacha").textContent = racha;
+}
+function renderCal(){
+  const el=document.getElementById("cal"); el.innerHTML="<div></div>";
+  for(let w=1;w<=12;w++) el.innerHTML += "<div class='head'>"+w+"</div>";
+  DAYS.forEach(([id,label])=>{
+    el.innerHTML += "<div class='rowlab'>"+label+"</div>";
+    for(let w=1;w<=12;w++){
+      const s=data.sessions["w"+w+"-"+id];
+      el.innerHTML += "<div class='cell"+(s&&s.saved?" on":"")+((w===week&&id===day)?" cur":"")+"' data-w='"+w+"' data-d='"+id+"' role='button' tabindex='0' title='"+(s&&s.fecha?s.fecha:"")+"' aria-label='Semana "+w+" "+label+(s&&s.saved?" completada el "+(s.fecha||""):"")+"'></div>";
+    }
+  });
+  el.querySelectorAll(".cell").forEach(cell=>{
+    const go=()=>{ week=+cell.dataset.w; day=cell.dataset.d; renderAll(); window.scrollTo({top:0,behavior:"smooth"}); };
+    cell.onclick=go;
+    cell.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } };
+  });
+}
+function renderAll(){ renderWeeks(); renderTabs(); renderSession(); renderStats(); renderCal(); }
+
+// ---------- Guardar ----------
+document.getElementById("saveBtn").onclick = async ()=>{
+  const s=cur(); s.saved=true;
+  if(!s.fecha){ s.fecha=new Date().toISOString().slice(0,10); document.getElementById("fecha").value=s.fecha; }
+  const ok = await persist();
+  const m=document.getElementById("savedMsg");
+  m.textContent = ok ? "Sesión guardada ✓" : "No se pudo guardar. Intenta de nuevo.";
+  m.style.color = ok ? "var(--green)" : "var(--red)";
+  m.hidden=false; dirty=false;
+  renderWeeks(); renderStats(); renderCal();
+};
+document.getElementById("clearBtn").onclick = async ()=>{
+  if(!confirm("¿Borrar los registros de esta sesión?")) return;
+  delete data.sessions[sKey()]; await persist(); renderAll();
+};
+
+// ---------- Respaldo ----------
+document.getElementById("exportBtn").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "metabolismo-activo-respaldo-"+new Date().toISOString().slice(0,10)+".json";
+  a.click(); URL.revokeObjectURL(a.href);
+  const m=document.getElementById("backupMsg");
+  m.textContent="Respaldo descargado ✓"; m.style.color="var(--green)"; m.hidden=false;
+};
+document.getElementById("importBtn").onclick = ()=> document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = async (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const m=document.getElementById("backupMsg");
+  try{
+    const txt = await f.text();
+    const parsed = JSON.parse(txt);
+    if(!parsed || typeof parsed!=="object" || !parsed.sessions) throw new Error("formato");
+    if(!confirm("Esto reemplazará los registros actuales por los del respaldo. ¿Continuar?")) return;
+    data = parsed; await persist(); renderAll();
+    m.textContent="Respaldo restaurado ✓"; m.style.color="var(--green)"; m.hidden=false;
+  }catch(err){
+    m.textContent="El archivo no es un respaldo válido de esta app."; m.style.color="var(--red)"; m.hidden=false;
+  }
+  e.target.value="";
+};
+
+load();
+</script>
+</body>
+</html>
