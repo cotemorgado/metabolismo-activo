@@ -15,15 +15,20 @@
     html, body { margin: 0; padding: 0; background: #F6F1E9; }
     #root { min-height: 100vh; }
     * { -webkit-tap-highlight-color: transparent; }
+    #fallback { display:none; font-family:sans-serif; color:#857B6C; text-align:center; padding:40px 20px; }
   </style>
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 </head>
 <body>
   <div id="root"></div>
-  <script type="text/babel" data-presets="react">
-const { useState, useEffect, useRef } = React;
+  <div id="fallback">No se pudo cargar la app. Revisa tu conexión e intenta recargar.</div>
+  <script>
+const {
+  useState,
+  useEffect,
+  useRef
+} = React;
 
 /* =========================================================
    METABOLISMO ACTIVO — App de seguimiento
@@ -33,39 +38,173 @@ const { useState, useEffect, useRef } = React;
    ========================================================= */
 
 /* ---------- Fichas de ejercicios (23) ---------- */
-const EXERCISES = [
-  { id: "sentadilla-silla", nombre: "Sentadilla a la silla", grupo: "Piernas y glúteos", material: "Silla", como: "Baja controlada hasta rozar la silla y sube apretando glúteos. Rodillas apuntando hacia los pies." },
-  { id: "sentadilla", nombre: "Sentadilla", grupo: "Piernas", material: "Peso corporal", como: "Pies al ancho de caderas, baja como si te sentaras, pecho arriba y peso en los talones." },
-  { id: "sentadilla-sumo", nombre: "Sentadilla sumo", grupo: "Piernas y aductores", material: "Pesa 1–3 kg (opcional)", como: "Pies anchos y punta afuera, baja recto entre las piernas y sube apretando." },
-  { id: "zancadas", nombre: "Zancadas", grupo: "Piernas y glúteos", material: "Peso corporal · tobilleras opcional", como: "Paso al frente, baja la rodilla de atrás hacia el piso y vuelve. Tronco erguido." },
-  { id: "puente-gluteos", nombre: "Puente de glúteos", grupo: "Glúteos y core", material: "Mat · tobilleras opcional", como: "Boca arriba con pies apoyados, sube la cadera apretando glúteos y baja lento." },
-  { id: "peso-muerto-rumano", nombre: "Peso muerto rumano", grupo: "Femorales y glúteos", material: "Pesas 1–3 kg", como: "Pesas al frente, bisagra de cadera con espalda recta, baja y sube." },
-  { id: "talones", nombre: "Elevación de talones", grupo: "Pantorrillas", material: "Peso corporal", como: "De pie, sube en punta de pies y baja lento con control." },
-  { id: "flexiones-inclinadas", nombre: "Flexiones inclinadas", grupo: "Pecho y brazos", material: "Mesón o pared", como: "Manos en superficie firme, baja el pecho controlado y empuja para subir." },
-  { id: "remo-botellas", nombre: "Remo con pesas o banda", grupo: "Espalda", material: "Pesas 1–3 kg o banda", como: "Bisagra de cadera, lleva los codos atrás apretando la espalda." },
-  { id: "press-hombros", nombre: "Press de hombros", grupo: "Hombros", material: "Pesas 1–3 kg o banda", como: "Pesas a la altura de los hombros, empuja hacia arriba sin encogerte." },
-  { id: "curl-biceps", nombre: "Curl de bíceps", grupo: "Brazos", material: "Pesas 1–3 kg", como: "Codos pegados al cuerpo, sube las pesas y baja lento." },
-  { id: "triceps-silla", nombre: "Fondos de tríceps", grupo: "Brazos", material: "Silla", como: "Manos en el borde de la silla, baja doblando codos y empuja para subir." },
-  { id: "plancha", nombre: "Plancha", grupo: "Core", material: "Mat", como: "Antebrazos y punta de pies, cuerpo recto y abdomen firme. Mantén el tiempo." },
-  { id: "plancha-lateral", nombre: "Plancha lateral", grupo: "Core", material: "Mat", como: "De lado, apoya el antebrazo, sube la cadera y mantén. Cambia de lado." },
-  { id: "bird-dog", nombre: "Perro-pájaro", grupo: "Core y espalda", material: "Mat", como: "En cuatro apoyos, estira brazo y pierna opuestos y alterna con control." },
-  { id: "dead-bug", nombre: "Bicho muerto", grupo: "Core", material: "Mat", como: "Boca arriba, baja brazo y pierna opuestos sin arquear la espalda baja." },
-  { id: "superman", nombre: "Superman", grupo: "Espalda baja", material: "Mat · tobilleras opcional", como: "Boca abajo, eleva brazos y piernas un instante y baja lento." },
-  { id: "crunch", nombre: "Abdominal corto", grupo: "Core", material: "Mat", como: "Sube los hombros del suelo con el abdomen y baja controlada." },
-  { id: "marcha", nombre: "Marcha y movilidad", grupo: "Movilidad y cardio suave", material: "Peso corporal", como: "Marcha en el lugar y moviliza tobillos, caderas, columna y hombros." },
-  // --- Aro mágico ---
-  { id: "aro-aduccion", nombre: "Aducción con aro", grupo: "Aductores y core", material: "Aro mágico", como: "Aro entre los muslos o rodillas: aprieta hacia el centro y suelta con control.", aro: true },
-  { id: "aro-pecho", nombre: "Press de pecho con aro", grupo: "Pecho y brazos", material: "Aro mágico", como: "Aro frente al pecho con ambas manos, aprieta hacia el centro y afloja.", aro: true },
-  { id: "aro-puente", nombre: "Puente con aro", grupo: "Glúteos y aductores", material: "Aro mágico", como: "Aro entre las rodillas: haz el puente de glúteos apretando el aro arriba.", aro: true },
-  { id: "aro-cabeza", nombre: "Press de aro sobre la cabeza", grupo: "Hombros y brazos", material: "Aro mágico", como: "Aro entre las manos sobre la cabeza, aprieta manteniendo los hombros bajos.", aro: true },
-];
-const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+const EXERCISES = [{
+  id: "sentadilla-silla",
+  nombre: "Sentadilla a la silla",
+  grupo: "Piernas y glúteos",
+  material: "Silla",
+  como: "Baja controlada hasta rozar la silla y sube apretando glúteos. Rodillas apuntando hacia los pies."
+}, {
+  id: "sentadilla",
+  nombre: "Sentadilla",
+  grupo: "Piernas",
+  material: "Peso corporal",
+  como: "Pies al ancho de caderas, baja como si te sentaras, pecho arriba y peso en los talones."
+}, {
+  id: "sentadilla-sumo",
+  nombre: "Sentadilla sumo",
+  grupo: "Piernas y aductores",
+  material: "Pesa 1–3 kg (opcional)",
+  como: "Pies anchos y punta afuera, baja recto entre las piernas y sube apretando."
+}, {
+  id: "zancadas",
+  nombre: "Zancadas",
+  grupo: "Piernas y glúteos",
+  material: "Peso corporal · tobilleras opcional",
+  como: "Paso al frente, baja la rodilla de atrás hacia el piso y vuelve. Tronco erguido."
+}, {
+  id: "puente-gluteos",
+  nombre: "Puente de glúteos",
+  grupo: "Glúteos y core",
+  material: "Mat · tobilleras opcional",
+  como: "Boca arriba con pies apoyados, sube la cadera apretando glúteos y baja lento."
+}, {
+  id: "peso-muerto-rumano",
+  nombre: "Peso muerto rumano",
+  grupo: "Femorales y glúteos",
+  material: "Pesas 1–3 kg",
+  como: "Pesas al frente, bisagra de cadera con espalda recta, baja y sube."
+}, {
+  id: "talones",
+  nombre: "Elevación de talones",
+  grupo: "Pantorrillas",
+  material: "Peso corporal",
+  como: "De pie, sube en punta de pies y baja lento con control."
+}, {
+  id: "flexiones-inclinadas",
+  nombre: "Flexiones inclinadas",
+  grupo: "Pecho y brazos",
+  material: "Mesón o pared",
+  como: "Manos en superficie firme, baja el pecho controlado y empuja para subir."
+}, {
+  id: "remo-botellas",
+  nombre: "Remo con pesas o banda",
+  grupo: "Espalda",
+  material: "Pesas 1–3 kg o banda",
+  como: "Bisagra de cadera, lleva los codos atrás apretando la espalda."
+}, {
+  id: "press-hombros",
+  nombre: "Press de hombros",
+  grupo: "Hombros",
+  material: "Pesas 1–3 kg o banda",
+  como: "Pesas a la altura de los hombros, empuja hacia arriba sin encogerte."
+}, {
+  id: "curl-biceps",
+  nombre: "Curl de bíceps",
+  grupo: "Brazos",
+  material: "Pesas 1–3 kg",
+  como: "Codos pegados al cuerpo, sube las pesas y baja lento."
+}, {
+  id: "triceps-silla",
+  nombre: "Fondos de tríceps",
+  grupo: "Brazos",
+  material: "Silla",
+  como: "Manos en el borde de la silla, baja doblando codos y empuja para subir."
+}, {
+  id: "plancha",
+  nombre: "Plancha",
+  grupo: "Core",
+  material: "Mat",
+  como: "Antebrazos y punta de pies, cuerpo recto y abdomen firme. Mantén el tiempo."
+}, {
+  id: "plancha-lateral",
+  nombre: "Plancha lateral",
+  grupo: "Core",
+  material: "Mat",
+  como: "De lado, apoya el antebrazo, sube la cadera y mantén. Cambia de lado."
+}, {
+  id: "bird-dog",
+  nombre: "Perro-pájaro",
+  grupo: "Core y espalda",
+  material: "Mat",
+  como: "En cuatro apoyos, estira brazo y pierna opuestos y alterna con control."
+}, {
+  id: "dead-bug",
+  nombre: "Bicho muerto",
+  grupo: "Core",
+  material: "Mat",
+  como: "Boca arriba, baja brazo y pierna opuestos sin arquear la espalda baja."
+}, {
+  id: "superman",
+  nombre: "Superman",
+  grupo: "Espalda baja",
+  material: "Mat · tobilleras opcional",
+  como: "Boca abajo, eleva brazos y piernas un instante y baja lento."
+}, {
+  id: "crunch",
+  nombre: "Abdominal corto",
+  grupo: "Core",
+  material: "Mat",
+  como: "Sube los hombros del suelo con el abdomen y baja controlada."
+}, {
+  id: "marcha",
+  nombre: "Marcha y movilidad",
+  grupo: "Movilidad y cardio suave",
+  material: "Peso corporal",
+  como: "Marcha en el lugar y moviliza tobillos, caderas, columna y hombros."
+},
+// --- Aro mágico ---
+{
+  id: "aro-aduccion",
+  nombre: "Aducción con aro",
+  grupo: "Aductores y core",
+  material: "Aro mágico",
+  como: "Aro entre los muslos o rodillas: aprieta hacia el centro y suelta con control.",
+  aro: true
+}, {
+  id: "aro-pecho",
+  nombre: "Press de pecho con aro",
+  grupo: "Pecho y brazos",
+  material: "Aro mágico",
+  como: "Aro frente al pecho con ambas manos, aprieta hacia el centro y afloja.",
+  aro: true
+}, {
+  id: "aro-puente",
+  nombre: "Puente con aro",
+  grupo: "Glúteos y aductores",
+  material: "Aro mágico",
+  como: "Aro entre las rodillas: haz el puente de glúteos apretando el aro arriba.",
+  aro: true
+}, {
+  id: "aro-cabeza",
+  nombre: "Press de aro sobre la cabeza",
+  grupo: "Hombros y brazos",
+  material: "Aro mágico",
+  como: "Aro entre las manos sobre la cabeza, aprieta manteniendo los hombros bajos.",
+  aro: true
+}];
+const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 
 /* ---------- Fases del programa ---------- */
 const PHASES = {
-  base: { key: "base", label: "Base", desc: "Aprender los movimientos con calma", semanas: "Semanas 1–4" },
-  construccion: { key: "construccion", label: "Construcción", desc: "Sumar series y repeticiones", semanas: "Semanas 5–8" },
-  consolidacion: { key: "consolidacion", label: "Consolidación", desc: "Constancia y más fuerza", semanas: "Semanas 9–12" },
+  base: {
+    key: "base",
+    label: "Base",
+    desc: "Aprender los movimientos con calma",
+    semanas: "Semanas 1–4"
+  },
+  construccion: {
+    key: "construccion",
+    label: "Construcción",
+    desc: "Sumar series y repeticiones",
+    semanas: "Semanas 5–8"
+  },
+  consolidacion: {
+    key: "consolidacion",
+    label: "Consolidación",
+    desc: "Constancia y más fuerza",
+    semanas: "Semanas 9–12"
+  }
 };
 function phaseOfWeek(n) {
   if (n <= 4) return "base";
@@ -78,23 +217,35 @@ const TEMPLATES = {
   base: {
     1: [["sentadilla-silla", "2 series × 8"], ["puente-gluteos", "2 series × 10"], ["peso-muerto-rumano", "2 series × 8"], ["talones", "2 series × 12"], ["plancha", "2 × 20 seg"], ["dead-bug", "2 × 8 por lado"]],
     2: [["flexiones-inclinadas", "2 series × 8"], ["remo-botellas", "2 series × 10"], ["press-hombros", "2 series × 8"], ["aro-pecho", "2 series × 10"], ["bird-dog", "2 × 8 por lado"], ["crunch", "2 series × 10"]],
-    3: [["marcha", "5 min"], ["aro-aduccion", "2 series × 10"], ["superman", "2 series × 8"], ["plancha-lateral", "2 × 15 seg por lado"], ["talones", "2 series × 10"]],
+    3: [["marcha", "5 min"], ["aro-aduccion", "2 series × 10"], ["superman", "2 series × 8"], ["plancha-lateral", "2 × 15 seg por lado"], ["talones", "2 series × 10"]]
   },
   construccion: {
     1: [["sentadilla", "3 series × 10"], ["zancadas", "3 × 8 por pierna"], ["peso-muerto-rumano", "3 series × 10"], ["aro-puente", "3 series × 12"], ["talones", "3 series × 15"], ["plancha", "3 × 30 seg"]],
     2: [["flexiones-inclinadas", "3 series × 10"], ["remo-botellas", "3 series × 12"], ["press-hombros", "3 series × 10"], ["curl-biceps", "3 series × 10"], ["triceps-silla", "3 series × 8"], ["bird-dog", "3 × 10 por lado"]],
-    3: [["marcha", "5–8 min"], ["aro-aduccion", "3 series × 12"], ["aro-cabeza", "3 series × 10"], ["superman", "3 series × 10"], ["plancha-lateral", "3 × 20 seg por lado"], ["dead-bug", "3 × 10"]],
+    3: [["marcha", "5–8 min"], ["aro-aduccion", "3 series × 12"], ["aro-cabeza", "3 series × 10"], ["superman", "3 series × 10"], ["plancha-lateral", "3 × 20 seg por lado"], ["dead-bug", "3 × 10"]]
   },
   consolidacion: {
     1: [["sentadilla-sumo", "3 series × 15"], ["zancadas", "3 × 10 por pierna"], ["peso-muerto-rumano", "3 series × 12"], ["aro-puente", "3 series × 15"], ["talones", "3 series × 18"], ["plancha", "3 × 45 seg"]],
     2: [["flexiones-inclinadas", "3 series × 12"], ["remo-botellas", "3 series × 15"], ["press-hombros", "3 series × 12"], ["aro-pecho", "3 series × 12"], ["curl-biceps", "3 series × 12"], ["triceps-silla", "3 series × 10"]],
-    3: [["marcha", "8–10 min"], ["aro-aduccion", "3 series × 15"], ["aro-cabeza", "3 series × 12"], ["superman", "3 series × 12"], ["plancha-lateral", "3 × 25 seg por lado"], ["dead-bug", "3 × 12"]],
-  },
+    3: [["marcha", "8–10 min"], ["aro-aduccion", "3 series × 15"], ["aro-cabeza", "3 series × 12"], ["superman", "3 series × 12"], ["plancha-lateral", "3 × 25 seg por lado"], ["dead-bug", "3 × 12"]]
+  }
 };
 const SESSION_META = {
-  1: { titulo: "Sesión 1", sub: "Fuerza · tren inferior y core", tono: "principal" },
-  2: { titulo: "Sesión 2", sub: "Fuerza · tren superior y core", tono: "principal" },
-  3: { titulo: "Sesión 3", sub: "Suave · movilidad y core (opcional)", tono: "suave" },
+  1: {
+    titulo: "Sesión 1",
+    sub: "Fuerza · tren inferior y core",
+    tono: "principal"
+  },
+  2: {
+    titulo: "Sesión 2",
+    sub: "Fuerza · tren superior y core",
+    tono: "principal"
+  },
+  3: {
+    titulo: "Sesión 3",
+    sub: "Suave · movilidad y core (opcional)",
+    tono: "suave"
+  }
 };
 function sessionExercises(week, s) {
   return TEMPLATES[phaseOfWeek(week)][s];
@@ -104,15 +255,18 @@ function sessionExercises(week, s) {
 const KEY = "metabolismo:progreso";
 const store = {
   async get() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
-    catch (e) { return {}; }
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || {};
+    } catch (e) {
+      return {};
+    }
   },
   async set(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); }
-    catch (e) { /* ignora */ }
-  },
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
 };
-
 const cellKey = (w, s) => `w${w}s${s}`;
 
 /* ---------- Estilos ---------- */
@@ -291,33 +445,48 @@ const CSS = `
 function App() {
   const [progress, setProgress] = useState({});
   const [loaded, setLoaded] = useState(false);
-  const [view, setView] = useState({ tab: "hoy", week: null, session: null });
+  const [view, setView] = useState({
+    tab: "hoy",
+    week: null,
+    session: null
+  });
   const saveTimer = useRef(null);
-
   useEffect(() => {
-    store.get().then((d) => { setProgress(d || {}); setLoaded(true); });
+    store.get().then(d => {
+      setProgress(d || {});
+      setLoaded(true);
+    });
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap";
     document.head.appendChild(l);
   }, []);
-
   useEffect(() => {
     if (!loaded) return;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => store.set(progress), 500);
   }, [progress, loaded]);
-
-  const cell = (w, s) => progress[cellKey(w, s)] || { date: "", done: {}, notes: "", completed: false };
-  const setCell = (w, s, patch) =>
-    setProgress((p) => ({ ...p, [cellKey(w, s)]: { ...cell(w, s), ...patch } }));
-
+  const cell = (w, s) => progress[cellKey(w, s)] || {
+    date: "",
+    done: {},
+    notes: "",
+    completed: false
+  };
+  const setCell = (w, s, patch) => setProgress(p => ({
+    ...p,
+    [cellKey(w, s)]: {
+      ...cell(w, s),
+      ...patch
+    }
+  }));
   const flush = () => {
     clearTimeout(saveTimer.current);
-    setProgress((p) => { store.set(p); return p; });
+    setProgress(p => {
+      store.set(p);
+      return p;
+    });
   };
-
-  const restore = (data) => {
+  const restore = data => {
     const clean = data && typeof data === "object" ? data : {};
     clearTimeout(saveTimer.current);
     setProgress(clean);
@@ -326,122 +495,215 @@ function App() {
 
   /* estadísticas */
   const oblig = 24;
-  let obligDone = 0, optDone = 0;
+  let obligDone = 0,
+    optDone = 0;
   for (let w = 1; w <= 12; w++) {
     if (cell(w, 1).completed) obligDone++;
     if (cell(w, 2).completed) obligDone++;
     if (cell(w, 3).completed) optDone++;
   }
-  const pct = Math.round((obligDone / oblig) * 100);
+  const pct = Math.round(obligDone / oblig * 100);
   let currentWeek = 12;
   for (let w = 1; w <= 12; w++) {
-    if (!cell(w, 1).completed || !cell(w, 2).completed) { currentWeek = w; break; }
+    if (!cell(w, 1).completed || !cell(w, 2).completed) {
+      currentWeek = w;
+      break;
+    }
   }
-  const weekState = (w) => {
+  const weekState = w => {
     const d = [cell(w, 1).completed, cell(w, 2).completed].filter(Boolean).length;
     if (d === 2) return "done";
     if (d === 1 || cell(w, 3).completed) return "partial";
     return "";
   };
-
-  const go = (v) => { window.scrollTo(0, 0); setView((prev) => ({ ...prev, ...v })); };
-
-  return (
-    <div className="ma-root">
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
-
-      {/* Header */}
-      <div className="ma-head">
-        <div className="ma-eyebrow">Fuerza en casa · 12 semanas</div>
-        <h1 className="ma-title">Metabolismo Activo</h1>
-        <p className="ma-sub">Tu programa progresivo, a tu ritmo. Registra cada sesión con su fecha.</p>
-      </div>
-
-      <div className="ma-scroll">
-        {view.tab === "hoy" && (
-          <Resumen pct={pct} obligDone={obligDone} optDone={optDone} currentWeek={currentWeek}
-            weekState={weekState} go={go} progress={progress} restore={restore} />
-        )}
-        {view.tab === "plan" && view.week == null && (
-          <Semanas weekState={weekState} currentWeek={currentWeek} go={go} />
-        )}
-        {view.tab === "plan" && view.week != null && view.session == null && (
-          <Semana week={view.week} cell={cell} go={go} />
-        )}
-        {view.tab === "plan" && view.week != null && view.session != null && (
-          <Sesion week={view.week} s={view.session} cell={cell} setCell={setCell} go={go} flush={flush} />
-        )}
-        {view.tab === "biblio" && <Biblioteca />}
-      </div>
-
-      {/* Nav */}
-      <nav className="tabbar">
-        <Tab active={view.tab === "hoy"} onClick={() => go({ tab: "hoy", week: null, session: null })}
-          label="Resumen" icon="home" />
-        <Tab active={view.tab === "plan"} onClick={() => go({ tab: "plan", week: null, session: null })}
-          label="Plan" icon="cal" />
-        <Tab active={view.tab === "biblio"} onClick={() => go({ tab: "biblio", week: null, session: null })}
-          label="Ejercicios" icon="book" />
-      </nav>
-    </div>
-  );
+  const go = v => {
+    window.scrollTo(0, 0);
+    setView(prev => ({
+      ...prev,
+      ...v
+    }));
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "ma-root"
+  }, /*#__PURE__*/React.createElement("style", {
+    dangerouslySetInnerHTML: {
+      __html: CSS
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "ma-head"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ma-eyebrow"
+  }, "Fuerza en casa · 12 semanas"), /*#__PURE__*/React.createElement("h1", {
+    className: "ma-title"
+  }, "Metabolismo Activo"), /*#__PURE__*/React.createElement("p", {
+    className: "ma-sub"
+  }, "Tu programa progresivo, a tu ritmo. Registra cada sesión con su fecha.")), /*#__PURE__*/React.createElement("div", {
+    className: "ma-scroll"
+  }, view.tab === "hoy" && /*#__PURE__*/React.createElement(Resumen, {
+    pct: pct,
+    obligDone: obligDone,
+    optDone: optDone,
+    currentWeek: currentWeek,
+    weekState: weekState,
+    go: go,
+    progress: progress,
+    restore: restore
+  }), view.tab === "plan" && view.week == null && /*#__PURE__*/React.createElement(Semanas, {
+    weekState: weekState,
+    currentWeek: currentWeek,
+    go: go
+  }), view.tab === "plan" && view.week != null && view.session == null && /*#__PURE__*/React.createElement(Semana, {
+    week: view.week,
+    cell: cell,
+    go: go
+  }), view.tab === "plan" && view.week != null && view.session != null && /*#__PURE__*/React.createElement(Sesion, {
+    week: view.week,
+    s: view.session,
+    cell: cell,
+    setCell: setCell,
+    go: go,
+    flush: flush
+  }), view.tab === "biblio" && /*#__PURE__*/React.createElement(Biblioteca, null)), /*#__PURE__*/React.createElement("nav", {
+    className: "tabbar"
+  }, /*#__PURE__*/React.createElement(Tab, {
+    active: view.tab === "hoy",
+    onClick: () => go({
+      tab: "hoy",
+      week: null,
+      session: null
+    }),
+    label: "Resumen",
+    icon: "home"
+  }), /*#__PURE__*/React.createElement(Tab, {
+    active: view.tab === "plan",
+    onClick: () => go({
+      tab: "plan",
+      week: null,
+      session: null
+    }),
+    label: "Plan",
+    icon: "cal"
+  }), /*#__PURE__*/React.createElement(Tab, {
+    active: view.tab === "biblio",
+    onClick: () => go({
+      tab: "biblio",
+      week: null,
+      session: null
+    }),
+    label: "Ejercicios",
+    icon: "book"
+  })));
 }
 
 /* ---------- Vistas ---------- */
-function Resumen({ pct, obligDone, optDone, currentWeek, weekState, go, progress, restore }) {
+function Resumen({
+  pct,
+  obligDone,
+  optDone,
+  currentWeek,
+  weekState,
+  go,
+  progress,
+  restore
+}) {
   const ph = PHASES[phaseOfWeek(currentWeek)];
-  const R = 34, C = 2 * Math.PI * R;
-  return (
-    <>
-      <div className="ma-hero">
-        <div className="ring">
-          <svg width="88" height="88" viewBox="0 0 88 88">
-            <circle cx="44" cy="44" r={R} fill="none" stroke="var(--pine-soft)" strokeWidth="8" />
-            <circle cx="44" cy="44" r={R} fill="none" stroke="var(--pine)" strokeWidth="8"
-              strokeLinecap="round" strokeDasharray={C}
-              strokeDashoffset={C - (C * pct) / 100} transform="rotate(-90 44 44)" />
-            <text x="44" y="42" textAnchor="middle" className="ring-label">{pct}%</text>
-            <text x="44" y="56" textAnchor="middle" className="ring-sub">avance</text>
-          </svg>
-        </div>
-        <div className="hero-info">
-          <h3>{pct >= 100 ? "¡Programa completo!" : `Semana ${currentWeek}`}</h3>
-          <p>{obligDone} de 24 sesiones principales · {optDone} suaves hechas</p>
-          <span className="chip">{ph.label} · {ph.desc}</span>
-        </div>
-      </div>
-
-      <div className="camino-wrap">
-        <p className="camino-lbl">Tu camino</p>
-        <div className="camino">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => {
-            const st = weekState(w);
-            const cur = w === currentWeek ? "current" : "";
-            return (
-              <button key={w} className={`node ${st} ${cur}`} onClick={() => go({ tab: "plan", week: w, session: null })}>
-                <span className="node-dot">{w}</span>
-                <span className="node-cap">sem</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="sec-title">Continuar</div>
-      <Semana week={currentWeek} cell={null} go={go} compact />
-
-      <div className="sec-title">Respaldo de tu avance</div>
-      <Backup progress={progress} restore={restore} />
-    </>
-  );
+  const R = 34,
+    C = 2 * Math.PI * R;
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "ma-hero"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ring"
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "88",
+    height: "88",
+    viewBox: "0 0 88 88"
+  }, /*#__PURE__*/React.createElement("circle", {
+    cx: "44",
+    cy: "44",
+    r: R,
+    fill: "none",
+    stroke: "var(--pine-soft)",
+    strokeWidth: "8"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "44",
+    cy: "44",
+    r: R,
+    fill: "none",
+    stroke: "var(--pine)",
+    strokeWidth: "8",
+    strokeLinecap: "round",
+    strokeDasharray: C,
+    strokeDashoffset: C - C * pct / 100,
+    transform: "rotate(-90 44 44)"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "44",
+    y: "42",
+    textAnchor: "middle",
+    className: "ring-label"
+  }, pct, "%"), /*#__PURE__*/React.createElement("text", {
+    x: "44",
+    y: "56",
+    textAnchor: "middle",
+    className: "ring-sub"
+  }, "avance"))), /*#__PURE__*/React.createElement("div", {
+    className: "hero-info"
+  }, /*#__PURE__*/React.createElement("h3", null, pct >= 100 ? "¡Programa completo!" : `Semana ${currentWeek}`), /*#__PURE__*/React.createElement("p", null, obligDone, " de 24 sesiones principales · ", optDone, " suaves hechas"), /*#__PURE__*/React.createElement("span", {
+    className: "chip"
+  }, ph.label, " · ", ph.desc))), /*#__PURE__*/React.createElement("div", {
+    className: "camino-wrap"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "camino-lbl"
+  }, "Tu camino"), /*#__PURE__*/React.createElement("div", {
+    className: "camino"
+  }, Array.from({
+    length: 12
+  }, (_, i) => i + 1).map(w => {
+    const st = weekState(w);
+    const cur = w === currentWeek ? "current" : "";
+    return /*#__PURE__*/React.createElement("button", {
+      key: w,
+      className: `node ${st} ${cur}`,
+      onClick: () => go({
+        tab: "plan",
+        week: w,
+        session: null
+      })
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "node-dot"
+    }, w), /*#__PURE__*/React.createElement("span", {
+      className: "node-cap"
+    }, "sem"));
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title"
+  }, "Continuar"), /*#__PURE__*/React.createElement(Semana, {
+    week: currentWeek,
+    cell: null,
+    go: go,
+    compact: true
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title"
+  }, "Respaldo de tu avance"), /*#__PURE__*/React.createElement(Backup, {
+    progress: progress,
+    restore: restore
+  }));
 }
-
-function Backup({ progress, restore }) {
+function Backup({
+  progress,
+  restore
+}) {
   const [mode, setMode] = useState(null);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
-  const openExport = () => { setMode("export"); setText(JSON.stringify(progress)); setMsg(""); };
-  const openImport = () => { setMode("import"); setText(""); setMsg(""); };
+  const openExport = () => {
+    setMode("export");
+    setText(JSON.stringify(progress));
+    setMsg("");
+  };
+  const openImport = () => {
+    setMode("import");
+    setText("");
+    setMsg("");
+  };
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -463,393 +725,863 @@ function Backup({ progress, restore }) {
     }
   };
   const vacio = !progress || Object.keys(progress).length === 0;
-  return (
-    <div className="backup">
-      <h4>No pierdas tus registros</h4>
-      <p>Guarda un código con tu avance en las notas del teléfono. Si algún día la app aparece vacía, lo pegas aquí y recuperas todo.</p>
-      <div className="backup-row">
-        <button className="mini-btn" onClick={openExport} disabled={vacio}
-          style={vacio ? { opacity: 0.5 } : null}>Exportar código</button>
-        <button className="mini-btn" onClick={openImport}>Restaurar</button>
-      </div>
-      {mode === "export" && (<>
-        <textarea readOnly value={text} onFocus={(e) => e.target.select()} />
-        <div className="backup-row" style={{ marginTop: 8 }}>
-          <button className="mini-btn pine" onClick={copiar}>Copiar código</button>
-        </div>
-      </>)}
-      {mode === "import" && (<>
-        <textarea placeholder="Pega aquí tu código de respaldo…" value={text}
-          onChange={(e) => setText(e.target.value)} />
-        <div className="backup-row" style={{ marginTop: 8 }}>
-          <button className="mini-btn pine" onClick={restaurar}>Restaurar avance</button>
-        </div>
-      </>)}
-      <div className="backup-note">{msg}</div>
-    </div>
-  );
+  return /*#__PURE__*/React.createElement("div", {
+    className: "backup"
+  }, /*#__PURE__*/React.createElement("h4", null, "No pierdas tus registros"), /*#__PURE__*/React.createElement("p", null, "Guarda un código con tu avance en las notas del teléfono. Si algún día la app aparece vacía, lo pegas aquí y recuperas todo."), /*#__PURE__*/React.createElement("div", {
+    className: "backup-row"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "mini-btn",
+    onClick: openExport,
+    disabled: vacio,
+    style: vacio ? {
+      opacity: 0.5
+    } : null
+  }, "Exportar código"), /*#__PURE__*/React.createElement("button", {
+    className: "mini-btn",
+    onClick: openImport
+  }, "Restaurar")), mode === "export" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("textarea", {
+    readOnly: true,
+    value: text,
+    onFocus: e => e.target.select()
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "backup-row",
+    style: {
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "mini-btn pine",
+    onClick: copiar
+  }, "Copiar código"))), mode === "import" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("textarea", {
+    placeholder: "Pega aquí tu código de respaldo…",
+    value: text,
+    onChange: e => setText(e.target.value)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "backup-row",
+    style: {
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "mini-btn pine",
+    onClick: restaurar
+  }, "Restaurar avance"))), /*#__PURE__*/React.createElement("div", {
+    className: "backup-note"
+  }, msg));
 }
-
-function Semanas({ weekState, currentWeek, go }) {
-  return (
-    <>
-      <div className="sec-title" style={{ marginTop: 4 }}>Las 12 semanas</div>
-      {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => {
-        const ph = PHASES[phaseOfWeek(w)];
-        const st = weekState(w);
-        return (
-          <button key={w} className="week-card" onClick={() => go({ week: w, session: null })}>
-            <div>
-              <div className="wc-n ma-serif">Semana {w}{w === currentWeek ? " · actual" : ""}</div>
-              <div className="wc-phase">{ph.label} — {ph.desc}</div>
-              <div className="wc-bars">
-                <span className={`bar ${st === "done" || st === "partial" ? "f1" : ""}`} />
-                <span className={`bar ${st === "done" ? "f2" : ""}`} />
-                <span className="bar f3" style={{ opacity: 0.55 }} />
-              </div>
-            </div>
-            <span className="wc-arrow">›</span>
-          </button>
-        );
-      })}
-      <p className="note-safe">Escucha tu cuerpo: si algo duele, detente y ajusta. La constancia amable rinde más que la exigencia.</p>
-    </>
-  );
+function Semanas({
+  weekState,
+  currentWeek,
+  go
+}) {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "sec-title",
+    style: {
+      marginTop: 4
+    }
+  }, "Las 12 semanas"), Array.from({
+    length: 12
+  }, (_, i) => i + 1).map(w => {
+    const ph = PHASES[phaseOfWeek(w)];
+    const st = weekState(w);
+    return /*#__PURE__*/React.createElement("button", {
+      key: w,
+      className: "week-card",
+      onClick: () => go({
+        week: w,
+        session: null
+      })
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "wc-n ma-serif"
+    }, "Semana ", w, w === currentWeek ? " · actual" : ""), /*#__PURE__*/React.createElement("div", {
+      className: "wc-phase"
+    }, ph.label, " — ", ph.desc), /*#__PURE__*/React.createElement("div", {
+      className: "wc-bars"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: `bar ${st === "done" || st === "partial" ? "f1" : ""}`
+    }), /*#__PURE__*/React.createElement("span", {
+      className: `bar ${st === "done" ? "f2" : ""}`
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "bar f3",
+      style: {
+        opacity: 0.55
+      }
+    }))), /*#__PURE__*/React.createElement("span", {
+      className: "wc-arrow"
+    }, "›"));
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "note-safe"
+  }, "Escucha tu cuerpo: si algo duele, detente y ajusta. La constancia amable rinde más que la exigencia."));
 }
-
-function Semana({ week, cell, go, compact }) {
+function Semana({
+  week,
+  cell,
+  go,
+  compact
+}) {
   const ph = PHASES[phaseOfWeek(week)];
-  return (
-    <>
-      {!compact && (
-        <>
-          <button className="back-btn" onClick={() => go({ week: null, session: null })}>‹ Todas las semanas</button>
-          <div className="sec-title" style={{ marginTop: 2 }}>Semana {week}</div>
-          <p className="ma-sub" style={{ margin: "-6px 2px 14px" }}>{ph.label} · {ph.desc}</p>
-        </>
-      )}
-      {[1, 2, 3].map((s) => {
-        const m = SESSION_META[s];
-        const c = cell ? cell(week, s) : null;
-        const done = c ? c.completed : false;
-        const inProg = c && !done && (c.date || Object.values(c.done || {}).some(Boolean) || (c.notes || "").trim());
-        return (
-          <button key={s} className="ses-card" onClick={() => go({ tab: "plan", week, session: s })}>
-            <span className={`ses-badge ${m.tono} ${done ? "done" : ""} ${inProg ? "progress" : ""}`}>{done ? "✓" : s}</span>
-            <div className="ses-main">
-              <h4>{m.titulo}</h4>
-              <p>{m.sub}</p>
-            </div>
-            {done ? <span className="ses-check">Hecha</span> : inProg ? <span className="ses-check prog">En progreso</span> : null}
-          </button>
-        );
-      })}
-    </>
-  );
+  return /*#__PURE__*/React.createElement(React.Fragment, null, !compact && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "back-btn",
+    onClick: () => go({
+      week: null,
+      session: null
+    })
+  }, "‹ Todas las semanas"), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title",
+    style: {
+      marginTop: 2
+    }
+  }, "Semana ", week), /*#__PURE__*/React.createElement("p", {
+    className: "ma-sub",
+    style: {
+      margin: "-6px 2px 14px"
+    }
+  }, ph.label, " · ", ph.desc)), [1, 2, 3].map(s => {
+    const m = SESSION_META[s];
+    const c = cell ? cell(week, s) : null;
+    const done = c ? c.completed : false;
+    const inProg = c && !done && (c.date || Object.values(c.done || {}).some(Boolean) || (c.notes || "").trim());
+    return /*#__PURE__*/React.createElement("button", {
+      key: s,
+      className: "ses-card",
+      onClick: () => go({
+        tab: "plan",
+        week,
+        session: s
+      })
+    }, /*#__PURE__*/React.createElement("span", {
+      className: `ses-badge ${m.tono} ${done ? "done" : ""} ${inProg ? "progress" : ""}`
+    }, done ? "✓" : s), /*#__PURE__*/React.createElement("div", {
+      className: "ses-main"
+    }, /*#__PURE__*/React.createElement("h4", null, m.titulo), /*#__PURE__*/React.createElement("p", null, m.sub)), done ? /*#__PURE__*/React.createElement("span", {
+      className: "ses-check"
+    }, "Hecha") : inProg ? /*#__PURE__*/React.createElement("span", {
+      className: "ses-check prog"
+    }, "En progreso") : null);
+  }));
 }
-
-function Sesion({ week, s, cell, setCell, go, flush }) {
+function Sesion({
+  week,
+  s,
+  cell,
+  setCell,
+  go,
+  flush
+}) {
   const c = cell(week, s);
   const m = SESSION_META[s];
   const list = sessionExercises(week, s);
-  const toggle = (id) => setCell(week, s, { done: { ...c.done, [id]: !c.done[id] } });
+  const toggle = id => setCell(week, s, {
+    done: {
+      ...c.done,
+      [id]: !c.done[id]
+    }
+  });
   const suave = s === 3;
   const [saved, setSaved] = useState(false);
-  const guardar = () => { flush(); setSaved(true); setTimeout(() => setSaved(false), 2400); };
-  return (
-    <>
-      <button className="back-btn" onClick={() => go({ week, session: null })}>‹ Semana {week}</button>
-      <div className="sec-title" style={{ marginTop: 2 }}>{m.titulo}</div>
-      <p className="ma-sub" style={{ margin: "-6px 2px 16px" }}>{m.sub}</p>
-
-      <div className="field">
-        <label>Fecha en que la hiciste</label>
-        <input type="date" value={c.date} onChange={(e) => setCell(week, s, { date: e.target.value })} />
-      </div>
-
-      {list.map(([id, target]) => {
-        const ex = EX[id];
-        const on = !!c.done[id];
-        return (
-          <div key={id} className={`ex-row ${on ? "on" : ""}`} onClick={() => toggle(id)}>
-            <span className="ex-check">{on ? "✓" : ""}</span>
-            <Art id={id} variant="thumb" />
-            <div className="ex-body">
-              <div className="ex-name">
-                {ex.nombre}{ex.aro && <span className="aro-tag">ARO</span>}
-              </div>
-              <div className="ex-target">{target}</div>
-              <div className="ex-como">{ex.como}</div>
-            </div>
-          </div>
-        );
-      })}
-
-      <div className="field" style={{ marginTop: 4 }}>
-        <label>Notas (cómo te sentiste, cargas, energía)</label>
-        <textarea placeholder="Opcional…" value={c.notes}
-          onChange={(e) => setCell(week, s, { notes: e.target.value })} />
-      </div>
-
-      <button className="save-btn" onClick={guardar}>
-        Guardar avance
-      </button>
-      <div className="saved-hint">{saved ? "Avance guardado ✓ — puedes retomar cuando quieras" : ""}</div>
-
-      <button className={`done-btn ${suave ? "suave" : ""} ${c.completed ? "is-done" : ""}`}
-        onClick={() => { setCell(week, s, { completed: !c.completed }); flush(); }}>
-        {c.completed ? "✓ Sesión hecha — tocar para deshacer" : "Marcar como hecha"}
-      </button>
-    </>
-  );
+  const guardar = () => {
+    flush();
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2400);
+  };
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "back-btn",
+    onClick: () => go({
+      week,
+      session: null
+    })
+  }, "‹ Semana ", week), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title",
+    style: {
+      marginTop: 2
+    }
+  }, m.titulo), /*#__PURE__*/React.createElement("p", {
+    className: "ma-sub",
+    style: {
+      margin: "-6px 2px 16px"
+    }
+  }, m.sub), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Fecha en que la hiciste"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: c.date,
+    onChange: e => setCell(week, s, {
+      date: e.target.value
+    })
+  })), list.map(([id, target]) => {
+    const ex = EX[id];
+    const on = !!c.done[id];
+    return /*#__PURE__*/React.createElement("div", {
+      key: id,
+      className: `ex-row ${on ? "on" : ""}`,
+      onClick: () => toggle(id)
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "ex-check"
+    }, on ? "✓" : ""), /*#__PURE__*/React.createElement(Art, {
+      id: id,
+      variant: "thumb"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "ex-body"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "ex-name"
+    }, ex.nombre, ex.aro && /*#__PURE__*/React.createElement("span", {
+      className: "aro-tag"
+    }, "ARO")), /*#__PURE__*/React.createElement("div", {
+      className: "ex-target"
+    }, target), /*#__PURE__*/React.createElement("div", {
+      className: "ex-como"
+    }, ex.como)));
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginTop: 4
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Notas (cómo te sentiste, cargas, energía)"), /*#__PURE__*/React.createElement("textarea", {
+    placeholder: "Opcional…",
+    value: c.notes,
+    onChange: e => setCell(week, s, {
+      notes: e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "save-btn",
+    onClick: guardar
+  }, "Guardar avance"), /*#__PURE__*/React.createElement("div", {
+    className: "saved-hint"
+  }, saved ? "Avance guardado ✓ — puedes retomar cuando quieras" : ""), /*#__PURE__*/React.createElement("button", {
+    className: `done-btn ${suave ? "suave" : ""} ${c.completed ? "is-done" : ""}`,
+    onClick: () => {
+      setCell(week, s, {
+        completed: !c.completed
+      });
+      flush();
+    }
+  }, c.completed ? "✓ Sesión hecha — tocar para deshacer" : "Marcar como hecha"));
 }
 
 /* ---------- Ilustraciones por ejercicio ---------- */
 const ART = {
-  "sentadilla-silla": (<>
-    <rect x="70" y="52" width="30" height="4" rx="2" className="eq-fill" />
-    <line x1="73" y1="56" x2="73" y2="78" className="eq" />
-    <line x1="97" y1="56" x2="97" y2="78" className="eq" />
-    <line x1="97" y1="52" x2="97" y2="30" className="eq" />
-    <circle cx="48" cy="26" r="5" className="fig-head" />
-    <path d="M48 31 L52 49" className="fig" />
-    <path d="M50 36 L66 44" className="fig" />
-    <path d="M52 49 L68 51 L66 78" className="fig" />
-    <path d="M52 49 L48 78" className="fig" />
-  </>),
-  "sentadilla": (<>
-    <circle cx="60" cy="24" r="5" className="fig-head" />
-    <path d="M60 29 L60 48" className="fig" />
-    <path d="M60 34 L74 40" className="fig" />
-    <path d="M60 34 L46 40" className="fig" />
-    <path d="M60 48 L72 52 L70 78" className="fig" />
-    <path d="M60 48 L48 52 L50 78" className="fig" />
-  </>),
-  "sentadilla-sumo": (<>
-    <circle cx="60" cy="26" r="5" className="fig-head" />
-    <path d="M60 31 L60 50" className="fig" />
-    <path d="M60 50 L79 56 L83 78" className="fig" />
-    <path d="M60 50 L41 56 L37 78" className="fig" />
-    <path d="M60 39 L60 50" className="fig" />
-  </>),
-  "zancadas": (<>
-    <circle cx="52" cy="24" r="5" className="fig-head" />
-    <path d="M52 29 L52 48" className="fig" />
-    <path d="M52 48 L70 54 L70 78" className="fig" />
-    <path d="M52 48 L40 68 L33 78" className="fig" />
-    <path d="M52 35 L60 46" className="fig" />
-  </>),
-  "puente-gluteos": (<>
-    <circle cx="24" cy="72" r="5" className="fig-head" />
-    <path d="M29 74 L60 56" className="fig" />
-    <path d="M60 56 L76 60 L78 76" className="fig" />
-    <path d="M29 74 L20 76" className="fig" />
-  </>),
-  "peso-muerto-rumano": (<>
-    <circle cx="44" cy="26" r="5" className="fig-head" />
-    <path d="M48 30 L68 44" className="fig" />
-    <path d="M68 44 L65 78" className="fig" />
-    <path d="M68 44 L75 78" className="fig" />
-    <path d="M60 38 L61 55" className="fig" />
-    <rect x="56" y="55" width="9" height="13" rx="2" className="eq-fill" />
-  </>),
-  "talones": (<>
-    <circle cx="52" cy="24" r="5" className="fig-head" />
-    <path d="M52 29 L52 56" className="fig" />
-    <path d="M52 36 L44 46" className="fig" />
-    <path d="M52 36 L60 46" className="fig" />
-    <path d="M52 56 L46 72" className="fig" />
-    <path d="M52 56 L58 72" className="fig" />
-    <path d="M82 44 L82 26 M77 31 L82 26 L87 31" className="up-arrow" />
-  </>),
-  "flexiones-inclinadas": (<>
-    <line x1="88" y1="28" x2="88" y2="64" className="eq" />
-    <circle cx="38" cy="42" r="5" className="fig-head" />
-    <path d="M43 44 L70 58 L74 78" className="fig" />
-    <path d="M48 45 L86 40" className="fig" />
-  </>),
-  "remo-botellas": (<>
-    <circle cx="44" cy="28" r="5" className="fig-head" />
-    <path d="M48 32 L66 46" className="fig" />
-    <path d="M66 46 L63 78" className="fig" />
-    <path d="M66 46 L72 78" className="fig" />
-    <path d="M58 40 L52 52" className="fig" />
-    <rect x="48" y="52" width="9" height="12" rx="2" className="eq-fill" />
-  </>),
-  "press-hombros": (<>
-    <circle cx="60" cy="34" r="5" className="fig-head" />
-    <path d="M60 39 L60 66" className="fig" />
-    <path d="M60 66 L54 78" className="fig" />
-    <path d="M60 66 L66 78" className="fig" />
-    <path d="M60 44 L48 32" className="fig" />
-    <rect x="42" y="22" width="9" height="11" rx="2" className="eq-fill" />
-    <path d="M60 44 L72 32" className="fig" />
-    <rect x="69" y="22" width="9" height="11" rx="2" className="eq-fill" />
-  </>),
-  "curl-biceps": (<>
-    <circle cx="60" cy="26" r="5" className="fig-head" />
-    <path d="M60 31 L60 60" className="fig" />
-    <path d="M60 60 L54 78" className="fig" />
-    <path d="M60 60 L66 78" className="fig" />
-    <path d="M54 40 L52 52 L58 44" className="fig" />
-    <path d="M66 40 L68 52 L62 44" className="fig" />
-    <rect x="52" y="40" width="7" height="9" rx="2" className="eq-fill" />
-    <rect x="61" y="40" width="7" height="9" rx="2" className="eq-fill" />
-  </>),
-  "triceps-silla": (<>
-    <rect x="28" y="52" width="26" height="4" rx="2" className="eq-fill" />
-    <line x1="31" y1="56" x2="31" y2="78" className="eq" />
-    <line x1="51" y1="56" x2="51" y2="78" className="eq" />
-    <circle cx="72" cy="40" r="5" className="fig-head" />
-    <path d="M72 45 L70 60 L86 74" className="fig" />
-    <path d="M70 50 L52 54" className="fig" />
-  </>),
-  "plancha": (<>
-    <circle cx="34" cy="56" r="5" className="fig-head" />
-    <path d="M39 58 L82 68 L88 78" className="fig" />
-    <path d="M42 59 L42 70 L31 72" className="fig" />
-  </>),
-  "plancha-lateral": (<>
-    <circle cx="32" cy="46" r="5" className="fig-head" />
-    <path d="M37 50 L84 74" className="fig" />
-    <path d="M37 50 L37 74" className="fig" />
-    <path d="M40 52 L46 38" className="fig" />
-  </>),
-  "bird-dog": (<>
-    <circle cx="40" cy="46" r="5" className="fig-head" />
-    <path d="M45 48 L70 52" className="fig" />
-    <path d="M48 50 L46 74" className="fig" />
-    <path d="M68 52 L70 74" className="fig" />
-    <path d="M46 48 L26 40" className="fig" />
-    <path d="M70 52 L90 46" className="fig" />
-  </>),
-  "dead-bug": (<>
-    <circle cx="28" cy="72" r="5" className="fig-head" />
-    <path d="M33 73 L66 73" className="fig" />
-    <path d="M44 73 L39 55" className="fig" />
-    <path d="M60 73 L64 57 L76 57" className="fig" />
-  </>),
-  "superman": (<>
-    <circle cx="28" cy="58" r="5" className="fig-head" />
-    <path d="M33 60 Q60 66 84 58" className="fig" />
-    <path d="M35 59 L23 49" className="fig" />
-    <path d="M82 59 L94 49" className="fig" />
-  </>),
-  "crunch": (<>
-    <circle cx="38" cy="58" r="5" className="fig-head" />
-    <path d="M43 60 L54 66 L70 66" className="fig" />
-    <path d="M70 66 L74 54 L84 62" className="fig" />
-    <path d="M44 60 L54 58" className="fig" />
-  </>),
-  "marcha": (<>
-    <circle cx="58" cy="24" r="5" className="fig-head" />
-    <path d="M58 29 L58 52" className="fig" />
-    <path d="M58 52 L56 78" className="fig" />
-    <path d="M58 52 L70 56 L67 69" className="fig" />
-    <path d="M58 36 L48 44" className="fig" />
-    <path d="M58 36 L68 30" className="fig" />
-  </>),
-  "aro-aduccion": (<>
-    <circle cx="60" cy="26" r="5" className="fig-head" />
-    <path d="M60 31 L60 50" className="fig" />
-    <path d="M60 50 L53 78" className="fig" />
-    <path d="M60 50 L67 78" className="fig" />
-    <path d="M60 38 L54 46" className="fig" />
-    <path d="M60 38 L66 46" className="fig" />
-    <ellipse cx="60" cy="62" rx="7" ry="9" className="ring-shape" />
-  </>),
-  "aro-pecho": (<>
-    <circle cx="56" cy="24" r="5" className="fig-head" />
-    <path d="M56 29 L56 58" className="fig" />
-    <path d="M56 58 L50 78" className="fig" />
-    <path d="M56 58 L62 78" className="fig" />
-    <path d="M56 36 L72 42" className="fig" />
-    <path d="M56 36 L72 48" className="fig" />
-    <ellipse cx="76" cy="45" rx="6" ry="10" className="ring-shape" />
-  </>),
-  "aro-puente": (<>
-    <circle cx="24" cy="72" r="5" className="fig-head" />
-    <path d="M29 74 L58 56" className="fig" />
-    <path d="M58 56 L74 60 L76 76" className="fig" />
-    <ellipse cx="66" cy="58" rx="6" ry="7" className="ring-shape" />
-  </>),
-  "aro-cabeza": (<>
-    <circle cx="60" cy="36" r="5" className="fig-head" />
-    <path d="M60 41 L60 66" className="fig" />
-    <path d="M60 66 L54 78" className="fig" />
-    <path d="M60 66 L66 78" className="fig" />
-    <path d="M60 46 L53 30" className="fig" />
-    <path d="M60 46 L67 30" className="fig" />
-    <ellipse cx="60" cy="24" rx="9" ry="6" className="ring-shape" />
-  </>),
+  "sentadilla-silla": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+    x: "70",
+    y: "52",
+    width: "30",
+    height: "4",
+    rx: "2",
+    className: "eq-fill"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "73",
+    y1: "56",
+    x2: "73",
+    y2: "78",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "97",
+    y1: "56",
+    x2: "97",
+    y2: "78",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "97",
+    y1: "52",
+    x2: "97",
+    y2: "30",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "48",
+    cy: "26",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M48 31 L52 49",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M50 36 L66 44",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 49 L68 51 L66 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 49 L48 78",
+    className: "fig"
+  })),
+  "sentadilla": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "24",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 29 L60 48",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 34 L74 40",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 34 L46 40",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 48 L72 52 L70 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 48 L48 52 L50 78",
+    className: "fig"
+  })),
+  "sentadilla-sumo": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "26",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 31 L60 50",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 50 L79 56 L83 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 50 L41 56 L37 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 39 L60 50",
+    className: "fig"
+  })),
+  "zancadas": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "52",
+    cy: "24",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 29 L52 48",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 48 L70 54 L70 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 48 L40 68 L33 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 35 L60 46",
+    className: "fig"
+  })),
+  "puente-gluteos": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "24",
+    cy: "72",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M29 74 L60 56",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 56 L76 60 L78 76",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M29 74 L20 76",
+    className: "fig"
+  })),
+  "peso-muerto-rumano": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "44",
+    cy: "26",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M48 30 L68 44",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M68 44 L65 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M68 44 L75 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 38 L61 55",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "56",
+    y: "55",
+    width: "9",
+    height: "13",
+    rx: "2",
+    className: "eq-fill"
+  })),
+  "talones": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "52",
+    cy: "24",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 29 L52 56",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 36 L44 46",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 36 L60 46",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 56 L46 72",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M52 56 L58 72",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M82 44 L82 26 M77 31 L82 26 L87 31",
+    className: "up-arrow"
+  })),
+  "flexiones-inclinadas": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("line", {
+    x1: "88",
+    y1: "28",
+    x2: "88",
+    y2: "64",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "38",
+    cy: "42",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M43 44 L70 58 L74 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M48 45 L86 40",
+    className: "fig"
+  })),
+  "remo-botellas": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "44",
+    cy: "28",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M48 32 L66 46",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M66 46 L63 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M66 46 L72 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 40 L52 52",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "48",
+    y: "52",
+    width: "9",
+    height: "12",
+    rx: "2",
+    className: "eq-fill"
+  })),
+  "press-hombros": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "34",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 39 L60 66",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 66 L54 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 66 L66 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 44 L48 32",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "42",
+    y: "22",
+    width: "9",
+    height: "11",
+    rx: "2",
+    className: "eq-fill"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 44 L72 32",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "69",
+    y: "22",
+    width: "9",
+    height: "11",
+    rx: "2",
+    className: "eq-fill"
+  })),
+  "curl-biceps": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "26",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 31 L60 60",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 60 L54 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 60 L66 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M54 40 L52 52 L58 44",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M66 40 L68 52 L62 44",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "52",
+    y: "40",
+    width: "7",
+    height: "9",
+    rx: "2",
+    className: "eq-fill"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "61",
+    y: "40",
+    width: "7",
+    height: "9",
+    rx: "2",
+    className: "eq-fill"
+  })),
+  "triceps-silla": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+    x: "28",
+    y: "52",
+    width: "26",
+    height: "4",
+    rx: "2",
+    className: "eq-fill"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "31",
+    y1: "56",
+    x2: "31",
+    y2: "78",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "51",
+    y1: "56",
+    x2: "51",
+    y2: "78",
+    className: "eq"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "72",
+    cy: "40",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M72 45 L70 60 L86 74",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M70 50 L52 54",
+    className: "fig"
+  })),
+  "plancha": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "34",
+    cy: "56",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M39 58 L82 68 L88 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M42 59 L42 70 L31 72",
+    className: "fig"
+  })),
+  "plancha-lateral": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "32",
+    cy: "46",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M37 50 L84 74",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M37 50 L37 74",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M40 52 L46 38",
+    className: "fig"
+  })),
+  "bird-dog": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "40",
+    cy: "46",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M45 48 L70 52",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M48 50 L46 74",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M68 52 L70 74",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M46 48 L26 40",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M70 52 L90 46",
+    className: "fig"
+  })),
+  "dead-bug": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "28",
+    cy: "72",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M33 73 L66 73",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M44 73 L39 55",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 73 L64 57 L76 57",
+    className: "fig"
+  })),
+  "superman": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "28",
+    cy: "58",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M33 60 Q60 66 84 58",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M35 59 L23 49",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M82 59 L94 49",
+    className: "fig"
+  })),
+  "crunch": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "38",
+    cy: "58",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M43 60 L54 66 L70 66",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M70 66 L74 54 L84 62",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M44 60 L54 58",
+    className: "fig"
+  })),
+  "marcha": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "58",
+    cy: "24",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 29 L58 52",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 52 L56 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 52 L70 56 L67 69",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 36 L48 44",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 36 L68 30",
+    className: "fig"
+  })),
+  "aro-aduccion": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "26",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 31 L60 50",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 50 L53 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 50 L67 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 38 L54 46",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 38 L66 46",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "60",
+    cy: "62",
+    rx: "7",
+    ry: "9",
+    className: "ring-shape"
+  })),
+  "aro-pecho": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "56",
+    cy: "24",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 29 L56 58",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 58 L50 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 58 L62 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 36 L72 42",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 36 L72 48",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "76",
+    cy: "45",
+    rx: "6",
+    ry: "10",
+    className: "ring-shape"
+  })),
+  "aro-puente": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "24",
+    cy: "72",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M29 74 L58 56",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M58 56 L74 60 L76 76",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "66",
+    cy: "58",
+    rx: "6",
+    ry: "7",
+    className: "ring-shape"
+  })),
+  "aro-cabeza": /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+    cx: "60",
+    cy: "36",
+    r: "5",
+    className: "fig-head"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 41 L60 66",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 66 L54 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 66 L66 78",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 46 L53 30",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M60 46 L67 30",
+    className: "fig"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "60",
+    cy: "24",
+    rx: "9",
+    ry: "6",
+    className: "ring-shape"
+  }))
 };
-function Art({ id, variant }) {
-  return (
-    <svg viewBox="0 0 120 90" className={variant === "thumb" ? "ex-thumb" : "ex-art"} xmlns="http://www.w3.org/2000/svg"
-      role="img" aria-label="Ilustración del ejercicio" preserveAspectRatio="xMidYMid meet">
-      <line x1="14" y1="78" x2="106" y2="78" className="ground" />
-      {ART[id]}
-    </svg>
-  );
+function Art({
+  id,
+  variant
+}) {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 120 90",
+    className: variant === "thumb" ? "ex-thumb" : "ex-art",
+    xmlns: "http://www.w3.org/2000/svg",
+    role: "img",
+    "aria-label": "Ilustración del ejercicio",
+    preserveAspectRatio: "xMidYMid meet"
+  }, /*#__PURE__*/React.createElement("line", {
+    x1: "14",
+    y1: "78",
+    x2: "106",
+    y2: "78",
+    className: "ground"
+  }), ART[id]);
 }
-
 function Biblioteca() {
-  const base = EXERCISES.filter((e) => !e.aro);
-  const aro = EXERCISES.filter((e) => e.aro);
-  const Card = (ex) => (
-    <div className="lib-card" key={ex.id}>
-      <Art id={ex.id} />
-      <div className="lib-head">
-        <span className="lib-name">{ex.nombre}</span>
-        <span className="lib-grupo">{ex.grupo}</span>
-      </div>
-      <span className={`lib-mat ${ex.aro ? "aro" : ""}`}>{ex.material}</span>
-      <div className="lib-como">{ex.como}</div>
-    </div>
-  );
-  return (
-    <>
-      <div className="sec-title" style={{ marginTop: 4 }}>Tu equipo</div>
-      <div className="equipo">
-        <h5>Con esto trabajas</h5>
-        <div className="equipo-tags">
-          <span className="eq-tag">Pesas 1 kg</span>
-          <span className="eq-tag">Pesas 3 kg</span>
-          <span className="eq-tag">Tobilleras 1 kg</span>
-          <span className="eq-tag is-band">Bandas</span>
-          <span className="eq-tag is-aro">Aro mágico</span>
-          <span className="eq-tag">Silla</span>
-          <span className="eq-tag">Mat</span>
-        </div>
-      </div>
-      <div className="sec-title">Fichas de ejercicios</div>
-      {base.map(Card)}
-      <div className="sec-title">Con aro mágico</div>
-      {aro.map(Card)}
-      <p className="note-safe">Empieza con 1 kg y sube a 3 kg cuando el movimiento salga fluido. Calienta 3–5 min antes y estira al terminar, con movimientos controlados y respiración pareja.</p>
-    </>
-  );
+  const base = EXERCISES.filter(e => !e.aro);
+  const aro = EXERCISES.filter(e => e.aro);
+  const Card = ex => /*#__PURE__*/React.createElement("div", {
+    className: "lib-card",
+    key: ex.id
+  }, /*#__PURE__*/React.createElement(Art, {
+    id: ex.id
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "lib-head"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "lib-name"
+  }, ex.nombre), /*#__PURE__*/React.createElement("span", {
+    className: "lib-grupo"
+  }, ex.grupo)), /*#__PURE__*/React.createElement("span", {
+    className: `lib-mat ${ex.aro ? "aro" : ""}`
+  }, ex.material), /*#__PURE__*/React.createElement("div", {
+    className: "lib-como"
+  }, ex.como));
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "sec-title",
+    style: {
+      marginTop: 4
+    }
+  }, "Tu equipo"), /*#__PURE__*/React.createElement("div", {
+    className: "equipo"
+  }, /*#__PURE__*/React.createElement("h5", null, "Con esto trabajas"), /*#__PURE__*/React.createElement("div", {
+    className: "equipo-tags"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag"
+  }, "Pesas 1 kg"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag"
+  }, "Pesas 3 kg"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag"
+  }, "Tobilleras 1 kg"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag is-band"
+  }, "Bandas"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag is-aro"
+  }, "Aro mágico"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag"
+  }, "Silla"), /*#__PURE__*/React.createElement("span", {
+    className: "eq-tag"
+  }, "Mat"))), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title"
+  }, "Fichas de ejercicios"), base.map(Card), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title"
+  }, "Con aro mágico"), aro.map(Card), /*#__PURE__*/React.createElement("p", {
+    className: "note-safe"
+  }, "Empieza con 1 kg y sube a 3 kg cuando el movimiento salga fluido. Calienta 3–5 min antes y estira al terminar, con movimientos controlados y respiración pareja."));
 }
-
-function Tab({ active, onClick, label, icon }) {
+function Tab({
+  active,
+  onClick,
+  label,
+  icon
+}) {
   const paths = {
     home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
     cal: "M4 6h16v14H4zM4 9h16M8 3v4M16 3v4",
-    book: "M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 002 2",
+    book: "M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 002 2"
   };
-  return (
-    <button className={`tab ${active ? "active" : ""}`} onClick={onClick}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d={paths[icon]} />
-      </svg>
-      {label}
-    </button>
-  );
+  return /*#__PURE__*/React.createElement("button", {
+    className: `tab ${active ? "active" : ""}`,
+    onClick: onClick
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("path", {
+    d: paths[icon]
+  })), label);
 }
 
-
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />);
+    try {
+      var root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(React.createElement(App));
+    } catch (e) {
+      document.getElementById("fallback").style.display = "block";
+      console.error(e);
+    }
   </script>
 </body>
 </html>
