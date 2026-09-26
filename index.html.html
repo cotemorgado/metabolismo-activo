@@ -33,7 +33,7 @@ const {
 /* =========================================================
    METABOLISMO ACTIVO — App de seguimiento
    Programa de fuerza en casa · 12 semanas · nivel inicial
-   Sesiones 1 / 2 (principales) y 3 (suave, opcional)
+   Sesiones 1 y 2 (fuerza) y 3 (fuerza moderada) — 3 por semana
    Materiales: pesas 1 y 3 kg, tobilleras 1 kg, bandas, silla, mat, pared y aro mágico
    ========================================================= */
 
@@ -213,21 +213,45 @@ function phaseOfWeek(n) {
 }
 
 /* ---------- Plantillas de sesión por fase ---------- */
+// s = series base (semana 1 del bloque); r = reps o segundos base
+const W = (id, s, r) => ({
+  id,
+  s,
+  r
+}); // repeticiones
+const H = (id, s, r) => ({
+  id,
+  s,
+  r,
+  hold: true
+}); // isométrico (seg)
+const P = (id, s, r) => ({
+  id,
+  s,
+  r,
+  side: true
+}); // por lado / por pierna
+const WU = min => ({
+  id: "marcha",
+  warm: true,
+  min
+}); // calentamiento
+
 const TEMPLATES = {
   base: {
-    1: [["sentadilla-silla", "2 series × 8"], ["puente-gluteos", "2 series × 10"], ["peso-muerto-rumano", "2 series × 8"], ["talones", "2 series × 12"], ["plancha", "2 × 20 seg"], ["dead-bug", "2 × 8 por lado"]],
-    2: [["flexiones-inclinadas", "2 series × 8"], ["remo-botellas", "2 series × 10"], ["press-hombros", "2 series × 8"], ["aro-pecho", "2 series × 10"], ["bird-dog", "2 × 8 por lado"], ["crunch", "2 series × 10"]],
-    3: [["marcha", "5 min"], ["aro-aduccion", "2 series × 10"], ["superman", "2 series × 8"], ["plancha-lateral", "2 × 15 seg por lado"], ["talones", "2 series × 10"]]
+    1: [W("sentadilla-silla", 2, 8), W("puente-gluteos", 2, 10), W("peso-muerto-rumano", 2, 8), W("talones", 2, 12), H("plancha", 2, 20), P("dead-bug", 2, 8)],
+    2: [W("flexiones-inclinadas", 2, 8), W("remo-botellas", 2, 10), W("press-hombros", 2, 8), W("aro-pecho", 2, 10), P("bird-dog", 2, 8), W("crunch", 2, 10)],
+    3: [WU("3–4"), W("sentadilla", 2, 10), W("aro-puente", 2, 12), W("flexiones-inclinadas", 2, 8), W("remo-botellas", 2, 10), H("plancha", 2, 25)]
   },
   construccion: {
-    1: [["sentadilla", "3 series × 10"], ["zancadas", "3 × 8 por pierna"], ["peso-muerto-rumano", "3 series × 10"], ["aro-puente", "3 series × 12"], ["talones", "3 series × 15"], ["plancha", "3 × 30 seg"]],
-    2: [["flexiones-inclinadas", "3 series × 10"], ["remo-botellas", "3 series × 12"], ["press-hombros", "3 series × 10"], ["curl-biceps", "3 series × 10"], ["triceps-silla", "3 series × 8"], ["bird-dog", "3 × 10 por lado"]],
-    3: [["marcha", "5–8 min"], ["aro-aduccion", "3 series × 12"], ["aro-cabeza", "3 series × 10"], ["superman", "3 series × 10"], ["plancha-lateral", "3 × 20 seg por lado"], ["dead-bug", "3 × 10"]]
+    1: [W("sentadilla", 3, 10), P("zancadas", 3, 8), W("peso-muerto-rumano", 3, 10), W("aro-puente", 3, 12), W("talones", 3, 15), H("plancha", 3, 30)],
+    2: [W("flexiones-inclinadas", 3, 10), W("remo-botellas", 3, 12), W("press-hombros", 3, 10), W("curl-biceps", 3, 10), W("triceps-silla", 3, 8), P("bird-dog", 3, 10)],
+    3: [WU("4–5"), W("sentadilla-sumo", 3, 12), W("aro-puente", 3, 12), W("press-hombros", 3, 10), W("remo-botellas", 3, 12), H("plancha", 3, 30)]
   },
   consolidacion: {
-    1: [["sentadilla-sumo", "3 series × 15"], ["zancadas", "3 × 10 por pierna"], ["peso-muerto-rumano", "3 series × 12"], ["aro-puente", "3 series × 15"], ["talones", "3 series × 18"], ["plancha", "3 × 45 seg"]],
-    2: [["flexiones-inclinadas", "3 series × 12"], ["remo-botellas", "3 series × 15"], ["press-hombros", "3 series × 12"], ["aro-pecho", "3 series × 12"], ["curl-biceps", "3 series × 12"], ["triceps-silla", "3 series × 10"]],
-    3: [["marcha", "8–10 min"], ["aro-aduccion", "3 series × 15"], ["aro-cabeza", "3 series × 12"], ["superman", "3 series × 12"], ["plancha-lateral", "3 × 25 seg por lado"], ["dead-bug", "3 × 12"]]
+    1: [W("sentadilla-sumo", 3, 15), P("zancadas", 3, 10), W("peso-muerto-rumano", 3, 12), W("aro-puente", 3, 15), W("talones", 3, 18), H("plancha", 3, 45)],
+    2: [W("flexiones-inclinadas", 3, 12), W("remo-botellas", 3, 15), W("press-hombros", 3, 12), W("aro-pecho", 3, 12), W("curl-biceps", 3, 12), W("triceps-silla", 3, 10)],
+    3: [WU("5"), P("zancadas", 3, 10), W("aro-puente", 3, 15), W("flexiones-inclinadas", 3, 12), W("curl-biceps", 3, 12), H("plancha", 3, 40)]
   }
 };
 const SESSION_META = {
@@ -243,13 +267,44 @@ const SESSION_META = {
   },
   3: {
     titulo: "Sesión 3",
-    sub: "Suave · movilidad y core (opcional)",
+    sub: "Fuerza moderada · cuerpo completo",
     tono: "suave"
   }
 };
 function sessionExercises(week, s) {
   return TEMPLATES[phaseOfWeek(week)][s];
 }
+// Semana dentro del bloque de 4: 1 técnica, 2 sumar, 3 pico, 4 descarga
+const weekInPhase = week => (week - 1) % 4 + 1;
+function displayTarget(e, wk) {
+  if (e.warm) return `${e.min} min`;
+  let sets = e.s,
+    val = e.r;
+  if (wk === 2) val = e.r + (e.hold ? 5 : 2);else if (wk === 3) val = e.r + (e.hold ? 10 : 4);else if (wk === 4) {
+    sets = Math.min(e.s, 2);
+    val = e.hold ? e.r : Math.max(e.r - 2, 6);
+  }
+  const side = e.side ? " por lado" : "";
+  return e.hold ? `${sets} × ${val} seg${side}` : `${sets} series × ${val}${side}`;
+}
+const FOCO = {
+  1: {
+    t: "Semana 1 · Técnica",
+    d: "Muévete controlada y deja 2–3 repeticiones en reserva."
+  },
+  2: {
+    t: "Semana 2 · Sumar",
+    d: "Un poco más de volumen. Baja lento, ~3 seg por repetición."
+  },
+  3: {
+    t: "Semana 3 · Pico",
+    d: "Acércate al máximo con buena forma, dejando 1–2 reps en reserva."
+  },
+  4: {
+    t: "Semana 4 · Descarga",
+    d: "Semana suave: menos series y esfuerzo para recuperar y asimilar."
+  }
+};
 
 /* ---------- Persistencia ---------- */
 const KEY = "metabolismo:progreso";
@@ -396,6 +451,8 @@ const CSS = `
   color:var(--muted);padding:2px 8px;border-radius:999px;margin-top:7px;}
 .lib-mat.aro{background:var(--amber-soft);border-color:var(--amber-soft);color:#9a6a1a;font-weight:600;}
 .lib-como{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
+.lib-yt{display:inline-block;margin-top:11px;font-size:12px;font-weight:600;color:#C0392B;
+  text-decoration:none;background:#FBEAE8;border:1px solid #F5D6D1;padding:5px 12px;border-radius:999px;}
 
 /* Nav inferior */
 .tabbar{position:sticky;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;
@@ -442,6 +499,18 @@ const CSS = `
   padding:10px;font-size:12px;font-family:ui-monospace,monospace;min-height:82px;background:var(--surface-2);color:var(--ink);}
 .backup textarea:focus{outline:none;border-color:var(--pine);}
 .backup-note{font-size:12px;color:var(--pine);font-weight:600;margin-top:10px;text-align:center;min-height:16px;line-height:1.4;}
+.foco{border-radius:14px;padding:12px 14px;margin-bottom:16px;background:var(--pine-soft);border:1px solid #cdddd0;}
+.foco-4{background:var(--amber-soft);border-color:#f0dcb4;}
+.foco-t{font-weight:700;font-size:13px;color:var(--pine-ink);}
+.foco-4 .foco-t{color:#8a5a12;}
+.foco-d{font-size:12px;color:#4b5a50;margin-top:3px;line-height:1.4;}
+.foco-4 .foco-d{color:#7a5a2a;}
+.metodo{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:16px;}
+.metodo h4{font-family:'Fraunces',serif;font-size:16px;margin:0 0 10px;font-weight:600;}
+.metodo ul{margin:0;padding-left:18px;}
+.metodo li{font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+.metodo li b{color:var(--ink);font-weight:600;}
+.metodo li:last-child{margin-bottom:0;}
 `;
 
 /* ---------- Componente principal ---------- */
@@ -497,26 +566,25 @@ function App() {
   };
 
   /* estadísticas */
-  const oblig = 24;
-  let obligDone = 0,
-    optDone = 0;
+  const oblig = 36;
+  let obligDone = 0;
   for (let w = 1; w <= 12; w++) {
     if (cell(w, 1).completed) obligDone++;
     if (cell(w, 2).completed) obligDone++;
-    if (cell(w, 3).completed) optDone++;
+    if (cell(w, 3).completed) obligDone++;
   }
   const pct = Math.round(obligDone / oblig * 100);
   let currentWeek = 12;
   for (let w = 1; w <= 12; w++) {
-    if (!cell(w, 1).completed || !cell(w, 2).completed) {
+    if (!cell(w, 1).completed || !cell(w, 2).completed || !cell(w, 3).completed) {
       currentWeek = w;
       break;
     }
   }
   const weekState = w => {
-    const d = [cell(w, 1).completed, cell(w, 2).completed].filter(Boolean).length;
-    if (d === 2) return "done";
-    if (d === 1 || cell(w, 3).completed) return "partial";
+    const d = [cell(w, 1).completed, cell(w, 2).completed, cell(w, 3).completed].filter(Boolean).length;
+    if (d === 3) return "done";
+    if (d >= 1) return "partial";
     return "";
   };
   const go = v => {
@@ -545,7 +613,6 @@ function App() {
   }, view.tab === "hoy" && /*#__PURE__*/React.createElement(Resumen, {
     pct: pct,
     obligDone: obligDone,
-    optDone: optDone,
     currentWeek: currentWeek,
     weekState: weekState,
     go: go,
@@ -554,7 +621,8 @@ function App() {
   }), view.tab === "plan" && view.week == null && /*#__PURE__*/React.createElement(Semanas, {
     weekState: weekState,
     currentWeek: currentWeek,
-    go: go
+    go: go,
+    cell: cell
   }), view.tab === "plan" && view.week != null && view.session == null && /*#__PURE__*/React.createElement(Semana, {
     week: view.week,
     cell: cell,
@@ -602,7 +670,6 @@ function App() {
 function Resumen({
   pct,
   obligDone,
-  optDone,
   currentWeek,
   weekState,
   go,
@@ -650,7 +717,7 @@ function Resumen({
     className: "ring-sub"
   }, "avance"))), /*#__PURE__*/React.createElement("div", {
     className: "hero-info"
-  }, /*#__PURE__*/React.createElement("h3", null, pct >= 100 ? "¡Programa completo!" : `Semana ${currentWeek}`), /*#__PURE__*/React.createElement("p", null, obligDone, " de 24 sesiones principales · ", optDone, " suaves hechas"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("h3", null, pct >= 100 ? "¡Programa completo!" : `Semana ${currentWeek}`), /*#__PURE__*/React.createElement("p", null, obligDone, " de 36 sesiones completadas"), /*#__PURE__*/React.createElement("span", {
     className: "chip"
   }, ph.label, " · ", ph.desc))), /*#__PURE__*/React.createElement("div", {
     className: "camino-wrap"
@@ -685,10 +752,17 @@ function Resumen({
     compact: true
   }), /*#__PURE__*/React.createElement("div", {
     className: "sec-title"
+  }, "Cómo progresar"), /*#__PURE__*/React.createElement(Metodo, null), /*#__PURE__*/React.createElement("div", {
+    className: "sec-title"
   }, "Respaldo de tu avance"), /*#__PURE__*/React.createElement(Backup, {
     progress: progress,
     restore: restore
   }));
+}
+function Metodo() {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "metodo"
+  }, /*#__PURE__*/React.createElement("h4", null, "Cómo progresar"), /*#__PURE__*/React.createElement("ul", null, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Doble progresión:"), " sube repeticiones dentro del rango de la semana; cuando completes todas las series arriba con buena forma, aumenta el estímulo — de 1 a 3 kg, o suma banda o tobilleras."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Tempo:"), " baja en ~3 segundos y controla la subida. Con peso liviano, el control es lo que genera el estímulo."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Esfuerzo:"), " termina la mayoría de las series con 1–2 repeticiones aún en reserva; en la semana de descarga, deja 3–4."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Metabolismo:"), " encadena los últimos 2–3 ejercicios como circuito, con poco descanso, para elevar las pulsaciones; suma caminatas o pasos casi todos los días."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Recuperación:"), " deja al menos un día entre sesiones, duerme bien y prioriza proteína en tus comidas.")));
 }
 function Backup({
   progress,
@@ -773,7 +847,8 @@ function Backup({
 function Semanas({
   weekState,
   currentWeek,
-  go
+  go,
+  cell
 }) {
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "sec-title",
@@ -784,7 +859,6 @@ function Semanas({
     length: 12
   }, (_, i) => i + 1).map(w => {
     const ph = PHASES[phaseOfWeek(w)];
-    const st = weekState(w);
     return /*#__PURE__*/React.createElement("button", {
       key: w,
       className: "week-card",
@@ -799,14 +873,11 @@ function Semanas({
     }, ph.label, " — ", ph.desc), /*#__PURE__*/React.createElement("div", {
       className: "wc-bars"
     }, /*#__PURE__*/React.createElement("span", {
-      className: `bar ${st === "done" || st === "partial" ? "f1" : ""}`
+      className: `bar ${cell(w, 1).completed ? "f1" : ""}`
     }), /*#__PURE__*/React.createElement("span", {
-      className: `bar ${st === "done" ? "f2" : ""}`
+      className: `bar ${cell(w, 2).completed ? "f2" : ""}`
     }), /*#__PURE__*/React.createElement("span", {
-      className: "bar f3",
-      style: {
-        opacity: 0.55
-      }
+      className: `bar ${cell(w, 3).completed ? "f3" : ""}`
     }))), /*#__PURE__*/React.createElement("span", {
       className: "wc-arrow"
     }, "›"));
@@ -879,6 +950,8 @@ function Sesion({
     }
   });
   const suave = s === 3;
+  const wk = weekInPhase(week);
+  const foco = FOCO[wk];
   const [saved, setSaved] = useState(false);
   const guardar = () => {
     flush();
@@ -899,9 +972,15 @@ function Sesion({
   }, m.titulo), /*#__PURE__*/React.createElement("p", {
     className: "ma-sub",
     style: {
-      margin: "-6px 2px 16px"
+      margin: "-6px 2px 12px"
     }
   }, m.sub), /*#__PURE__*/React.createElement("div", {
+    className: `foco foco-${wk}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "foco-t"
+  }, foco.t), /*#__PURE__*/React.createElement("div", {
+    className: "foco-d"
+  }, foco.d)), /*#__PURE__*/React.createElement("div", {
     className: "field"
   }, /*#__PURE__*/React.createElement("label", null, "Fecha en que la hiciste"), /*#__PURE__*/React.createElement("input", {
     type: "date",
@@ -909,17 +988,18 @@ function Sesion({
     onChange: e => setCell(week, s, {
       date: e.target.value
     })
-  })), list.map(([id, target]) => {
-    const ex = EX[id];
-    const on = !!c.done[id];
+  })), list.map(e => {
+    const ex = EX[e.id];
+    const on = !!c.done[e.id];
+    const target = displayTarget(e, wk);
     return /*#__PURE__*/React.createElement("div", {
-      key: id,
+      key: e.id,
       className: `ex-row ${on ? "on" : ""}`,
-      onClick: () => toggle(id)
+      onClick: () => toggle(e.id)
     }, /*#__PURE__*/React.createElement("span", {
       className: "ex-check"
     }, on ? "✓" : ""), /*#__PURE__*/React.createElement(Art, {
-      id: id,
+      id: e.id,
       variant: "thumb"
     }), /*#__PURE__*/React.createElement("div", {
       className: "ex-body"
@@ -1504,6 +1584,32 @@ function Art({
     className: "ground"
   }), ART[id]);
 }
+const YT = {
+  "sentadilla-silla": "sentadilla a la silla ejercicio técnica",
+  "sentadilla": "sentadilla ejercicio técnica correcta",
+  "sentadilla-sumo": "sentadilla sumo ejercicio técnica",
+  "zancadas": "zancadas ejercicio técnica en casa",
+  "puente-gluteos": "puente de glúteos ejercicio técnica",
+  "peso-muerto-rumano": "peso muerto rumano mancuernas técnica",
+  "talones": "elevación de talones gemelos ejercicio",
+  "flexiones-inclinadas": "flexiones inclinadas principiantes técnica",
+  "remo-botellas": "remo con mancuernas espalda técnica",
+  "press-hombros": "press de hombros mancuernas técnica",
+  "curl-biceps": "curl de bíceps mancuernas técnica",
+  "triceps-silla": "fondos de tríceps en silla ejercicio",
+  "plancha": "plancha abdominal técnica correcta",
+  "plancha-lateral": "plancha lateral ejercicio técnica",
+  "bird-dog": "bird dog perro pájaro ejercicio",
+  "dead-bug": "dead bug bicho muerto ejercicio",
+  "superman": "superman ejercicio lumbar espalda",
+  "crunch": "abdominal crunch técnica correcta",
+  "marcha": "movilidad articular calentamiento en casa",
+  "aro-aduccion": "aro mágico pilates aductores muslos ejercicio",
+  "aro-pecho": "aro mágico pilates press de pecho ejercicio",
+  "aro-puente": "puente de glúteos con aro mágico pilates",
+  "aro-cabeza": "aro mágico pilates brazos sobre la cabeza"
+};
+const ytUrl = ex => "https://www.youtube.com/results?search_query=" + encodeURIComponent(YT[ex.id] || ex.nombre + " ejercicio");
 function Biblioteca() {
   const base = EXERCISES.filter(e => !e.aro);
   const aro = EXERCISES.filter(e => e.aro);
@@ -1522,7 +1628,12 @@ function Biblioteca() {
     className: `lib-mat ${ex.aro ? "aro" : ""}`
   }, ex.material), /*#__PURE__*/React.createElement("div", {
     className: "lib-como"
-  }, ex.como));
+  }, ex.como), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    className: "lib-yt",
+    href: ytUrl(ex),
+    target: "_blank",
+    rel: "noopener noreferrer"
+  }, "▶ Ver en YouTube")));
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "sec-title",
     style: {
